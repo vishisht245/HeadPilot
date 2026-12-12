@@ -114,7 +114,7 @@ jobs:
             PR NUMBER: ${{ github.event.pull_request.number }}
             PR AUTHOR: ${{ github.event.pull_request.user.login }}
 
-            You are the automated reviewer for AirCursor. Follow the "Pull request review"
+            You are the automated reviewer for HeadPilot. Follow the "Pull request review"
             section of CLAUDE.md in the working directory exactly. That file is the trusted
             rulebook from the main branch.
 
@@ -171,13 +171,15 @@ jobs:
         name: Leave sensitive changes to the owner
         run: |
           files=$(gh pr view "$PR" --repo "$REPO" --json files --jq '.files[].path')
-          sensitive=$(printf '%s\n' "$files" | grep -E '^(\.github/|scripts/|Makefile$|Package\.(swift|resolved)$|Resources/Info\.plist$|.*\.entitlements$|CLAUDE\.md$|Sources/AirCursor/Services/Update[^/]*\.swift$|Sources/AirCursorCore/Updates\.swift$)' || true)
+          sensitive=$(printf '%s\n' "$files" | grep -E '^(\.github/|scripts/|Makefile$|Package\.(swift|resolved)$|Resources/Info[^/]*\.plist$|.*\.entitlements$|CLAUDE\.md$|bin/|Sources/HeadPilot/Services/Update[^/]*\.swift$|Sources/HeadPilot/Services/SonyHeadphoneMotionService\.swift$|Sources/HeadPilot/Services/HeadphoneMotionCoordinator\.swift$|Sources/HeadPilotCore/Updates\.swift$)' || true)
           if [ -n "$sensitive" ]; then
             gh pr edit "$PR" --repo "$REPO" --add-label needs-owner-review
             {
               echo "Approved by the AI review, but **not auto-merged**: it changes files that always need the owner's eyes."
               echo
-              printf -- '- `%s`\n' $sensitive
+              while IFS= read -r file; do
+                printf -- '- `%s`\n' "$file"
+              done <<< "$sensitive"
             } > body.md
             gh pr comment "$PR" --repo "$REPO" --body-file body.md
             echo "ok=false" >> "$GITHUB_OUTPUT"

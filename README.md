@@ -1,154 +1,154 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="AirCursor icon">
+  <img src="docs/icon.png" width="128" alt="HeadPilot icon">
 </p>
 
-<h1 align="center">AirCursor</h1>
+<h1 align="center">HeadPilot</h1>
 
 <p align="center">
-  <b>Your AirPods are now a mouse.</b><br>
-  Turn your head to point. Rest on a button to click. Completely hands-free on your Mac.
-</p>
-
-<p align="center">
-  <a href="https://github.com/m-afham/AirCursor/releases/latest/download/AirCursor.zip"><img src="https://img.shields.io/badge/Download_for_Mac-AirCursor.zip-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="Download AirCursor for Mac" height="44"></a>
+  <b>Hands-free head-tracking mouse &amp; gesture control for macOS.</b><br>
+  Works with Sony WF/WH-1000XM5 &amp; XM6, ULT WEAR, LinkBuds, Google Pixel Buds Pro, and other Android Head Tracker HID &amp; macOS Spatial headsets.
 </p>
 
 <p align="center">
-  <sub>Built by <a href="#about-the-author">Muhammad Afham</a>, senior iOS &amp; macOS engineer</sub>
+  <img src="https://img.shields.io/badge/macOS-15%2B-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 15+">
+  <img src="https://img.shields.io/badge/Head_Tracking-Android_HID_%26_Spatial-111322?style=for-the-badge" alt="Android HID & Spatial">
+  <img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT License">
 </p>
 
-<p align="center">
-  <a href="https://github.com/m-afham/AirCursor/releases/latest"><img src="https://img.shields.io/github/v/release/m-afham/AirCursor?label=latest" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/macOS-15%2B-blue" alt="macOS 15+">
-  <a href="https://github.com/m-afham/AirCursor/actions/workflows/ci.yml"><img src="https://github.com/m-afham/AirCursor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
-</p>
+## Overview
 
-<p align="center">
-  <img src="docs/screenshots/welcome.png" width="820" alt="AirCursor guided tour">
-</p>
+**HeadPilot** turns head-tracking IMU sensors in your wireless headphones into a responsive 120 Hz macOS cursor, scroll engine, and shortcut controller. Everything runs locally on your Mac with zero cameras, zero dongles, zero accounts, and zero telemetry.
 
-## What it does
+On first launch, an interactive 5-step **Guided Tour** configures permissions, previews your headset in 3D, calibrates nod depth, and lets you test single clicks, `2×` double-clicks, and right-clicks live.
 
-AirCursor reads the motion sensors already built into your AirPods and turns head movement into a smooth, precise pointer. It runs as a native menu bar app. There's no extra hardware, no camera, and no account.
+### Supported Headphones
 
-| You do | AirCursor does *(defaults, all remappable)* |
+| Device / Protocol | Transport | Status |
+|---|---|---|
+| Sony WF-1000XM5, WH-1000XM5, ULT WEAR | Android Head Tracker HID (`0x0020:0x00E1`) | Verified |
+| Sony WF/WH-1000XM6, LinkBuds, Pixel Buds Pro / Pro 2 | Android Head Tracker HID (`0x0020:0x00E1`) | Protocol compatible |
+| Any TWS / Over-Ear implementing Android Head Tracker HID | Android Head Tracker HID (`0x0020:0x00E1`) | Bridge compatible |
+| macOS Spatial Audio Motion headsets | macOS `CMHeadphoneMotionManager` (Auto) | Automatic fallback |
+
+## Features & Default Controls
+
+### Head Pointer & Gestures *(all remappable in Settings)*
+
+| Input | Default Action | Notes |
+|---|---|---|
+| Turn head | Move cursor | Smooth relative velocity mapping across all displays |
+| Hover (rest ~0.8s) | Single left click | Fires only on clickable controls & items (buttons, links, tabs, Dock, Finder icons & labels), never plain text |
+| Nod down | Left click | Restores the cursor to its settled pre-nod anchor so clicks stay on target |
+| Hold 2.0s → Nod down | `2×` Double click | After Hover single-click selects a file, folder, or control, the `2×` badge arms your next downward nod to double-click |
+| Nod up (`≥ 7°` chin flick) | Right click | Clean upward flick opens context menus without disturbing normal downward nods |
+| Tilt head right / left | Next track / Previous track | Controlled directly via OS media keys (without hijacking Now Playing) |
+| Shake head | Pause / resume tracking | Remappable to pause, recenter, click, or disable |
+
+### Smart Assist *(toggleable in Menu Bar › Smart Assist & Settings)*
+- **Nod negation:** Damps sharp vertical nod onset and freezes brief post-click rebound so single and double clicks land accurately.
+- **Hover ~0.8s → Hold 2s `2×` double-click:** Keeps plain reading text completely untouched, fires Hover Single-Click first (~0.8s), then charges `2×` over clickable items/files so a downward nod at 2s+ double-clicks cleanly.
+- **Crisp upward right-click guard:** Requires a clean upward chin flick (`≥ 7°` with minimal downward pre-dip) so rebound after downward nods never misfires.
+- **Precision aim:** Smoothly attenuates micro-movements (`< 14°/s`) and slows slightly over interactive controls while keeping wide head turns fast.
+- **Pause while typing:** Freezes cursor drift automatically while you type (ignoring HeadPilot's own shortcuts).
+
+### Scroll Mode (`⌃⌥S`)
+Press **`⌃⌥S`** (or toggle **Scroll Mode** in the menu bar) to switch between Pointer Mode and Scroll Mode:
+- **Continuous slow *(default)*:** Look slightly down or up (`~5°` past your neutral posture) and hold comfortably to glide smoothly without repetitive nodding. Return upright to stop, or press `⌃⌥C` to re-zero posture.
+- **Move with head:** Direct velocity scrolling that moves only while your head turns or nods.
+
+### Hold-Key Shortcut Modes
+Hold modifier keys while turning or looking with your head to control apps hands-free:
+
+| Hold | Head Motion | Action |
+|---|---|---|
+| **`⌘⇧`** | Turn left / right | Previous / next track |
+| **`⌥`** | Look up / down | Volume up / down |
+| **`⌃`** | Turn left / right | Previous / next Space |
+| **`⌘⌥`** | Look up / down | Zoom in (`⌘+`) / zoom out (`⌘-`) |
+
+### Global Shortcuts
+
+| Shortcut | Action |
 |---|---|
-| Turn your head | Moves the pointer (smooth, accelerated, works across all your displays) |
-| Rest the pointer on a button | **Hover click.** A ring fills, then it clicks. Only buttons, links, tabs, menus, fields and Dock icons count, so resting on text you're reading never clicks |
-| Press the stem once | Left click |
-| Press the stem twice | Right click |
-| Press the stem three times | Scroll mode: look up/down/left/right to scroll |
-| Nod | Left click, landing where you pointed *before* the nod |
-| Shake your head | Pause / resume |
-| Tilt left / right | Your choice: Back/Forward, switch Spaces, Mission Control… |
+| `⌃⌥T` | Pause / resume head tracking |
+| `⌃⌥S` | Toggle Scroll Mode |
+| `⌃⌥C` | Recenter cursor and recalibrate neutral tilt/scroll pose |
+| `⌃⌥D` | Start / drop drag |
+| `⌃⌥R` | Right-click at cursor |
+| `⌘,` | Open Settings |
 
-Other actions you can assign: double click, middle click, drag lock, recenter, App windows, the screenshot tool, and more. Shortcuts: **⌃⌥T** pause · **⌃⌥S** scroll mode · **⌃⌥C** recenter · **⌃⌥D** drag.
+## Architecture
 
-### A one-minute guided tour
+```
+Android Head Tracker HID (BT HID)      macOS Spatial Motion (CoreMotion)
+              │                                       │
+              ▼                                       ▼
+    sony-head-tracker-macos                HeadphoneMotionService
+  (exclusive localhost UDP port)                      │
+              └───────────────┬───────────────────────┘
+                              ▼
+                  HeadphoneMotionCoordinator
+                              │  MotionSample (canonical yaw, pitch, roll)
+                              ▼
+                        HeadPilotCore
+           - MotionDifferentiator (deg/s)
+           - GestureDetector (nod down/up, shake, tilt)
+           - SmartAssist (nod negation, 2x arming, precision aim)
+           - HoldKeyDetector & ContinuousScrollTracker
+           - PointerMapper + PointerSmoother (120 Hz)
+           - DwellDetector (Accessibility TargetKind hit-test)
+                              │
+                              ▼
+                  EventSynthesizer (CGEvent)
+```
 
-On first launch AirCursor takes you through two permissions and connecting your AirPods, then has you **try it once for real**: point at a button with your head and hold still until it clicks, or nod. While you do that, it learns how big your natural nod is and tunes nod detection to match. A 3D pair of earbuds mirrors your head in real time the whole way through. If you leave for System Settings to grant a permission, the tour comes back and resumes on the same step.
+For protocol notes on Android Head Tracker HID discovery and coordinate normalization, see [docs/HEAD_TRACKING_PROTOCOL.md](docs/HEAD_TRACKING_PROTOCOL.md).
 
-<p align="center">
-  <img src="docs/screenshots/tryit.png" width="410" alt="Try it: point and nod">
-  <img src="docs/screenshots/done.png" width="410" alt="Cheat sheet">
-</p>
+## Build & Install
 
-## Requirements
-
-- macOS 15 Sequoia or later (Apple silicon or Intel)
-- Headphones with head-tracking sensors: **AirPods Pro** (any generation), **AirPods Max**, **AirPods (3rd generation or later)**, or **Beats Fit Pro**
-
-## Install
-
-1. **[Download AirCursor.zip](https://github.com/m-afham/AirCursor/releases/latest/download/AirCursor.zip)** (always the latest version), unzip it, and move **AirCursor** to Applications.
-2. Open it. If macOS says it can't verify the developer, open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**. (Only needed for builds that aren't notarized.)
-3. Follow the guided tour.
-
-### Build from source
+To enable Sony / Pixel / Android Head Tracker HID devices, place [`sony-head-tracker-macos`](https://github.com/NicholasSlattery/sony-head-tracker) at `bin/sony-head-tracker-macos` (`bin/` binaries are gitignored).
 
 ```bash
-git clone https://github.com/m-afham/AirCursor.git && cd AirCursor
-make install     # builds a universal app, copies it to /Applications, launches it
+git clone https://github.com/vishisht245/HeadPilot.git
+cd HeadPilot
+
+# Build HeadPilot.app and install to /Applications
+make install
+
+# Or build and run from build/HeadPilot.app
+make run
 ```
 
-`make run` builds and launches without installing. `make test` runs the unit tests. Building needs Xcode 16 or later.
+With Xcode installed, you can also run the full test suite or universal release build:
 
-### Uninstall
-
-1. Quit AirCursor from its menu bar icon (**Quit**).
-2. Delete **AirCursor** from Applications.
-3. Optional: remove its settings and permissions:
-   ```bash
-   defaults delete io.github.m-afham.AirCursor
-   tccutil reset All io.github.m-afham.AirCursor
-   ```
-
-## Permissions & privacy
-
-| Permission | Why |
-|---|---|
-| Accessibility | To move the pointer, click and scroll for you |
-| Motion | To read head movement from your AirPods |
-| Bluetooth | To list, pair and connect your headphones |
-
-Motion data is processed in memory on your Mac and never stored or sent anywhere. AirCursor has no analytics. Its only network requests are a once-a-day check of this repository's latest release on GitHub, so it can tell you when an update is out, and downloading the update when you click **Install & Relaunch**. They carry nothing about you, your Mac or how you use the app, and you can turn it off in **Settings › Shortcuts & General › Updates**.
-
-## Updating
-
-AirCursor tells you when a new version is out and shows what's new. Click **Install & Relaunch** and it downloads the update, checks that it's a genuine signed AirCursor release, replaces itself and restarts. macOS then asks you to switch AirCursor off and on once in **System Settings › Privacy & Security › Accessibility**, and the guided tour opens right at that step. (Versions before 1.0.5 can't check for updates, so download the latest once from the link above.)
-
-## Troubleshooting
-
-**The pointer doesn't move.** AirPods only send head-tracking data to the device they're *playing audio for*. If your iPhone has them, or your Mac's sound output is set to its speakers, no motion arrives. Put the AirPods in, then choose them under **Control Center › Sound**. AirCursor switches the Mac's output to your AirPods automatically when it can, and warns you when it can't.
-
-**After updating from 1.0.6 or earlier, the pointer doesn't move even though Accessibility is on.** Those versions were signed per build, and macOS keeps the old build's permission. Switching it off and on doesn't fix that. Open **System Settings › Privacy & Security › Accessibility**, select AirCursor, remove it with the **−** button, then click **Open Settings** in AirCursor's guided tour and switch it on again. Releases from 1.0.7 on share one signing identity, so permissions carry over to later updates.
-
-**Something else is off.** Open **Settings › Shortcuts & General › Diagnostics**. It checks every link in the chain (permissions, Bluetooth, audio route, motion samples) and marks the first one that's failing.
-
-**Hover click is too fast, too slow, or clicks things I didn't mean to.** Go to **Settings › Clicks & Gestures › Hover click** to change the rest time, or turn it off. It pauses while you type, and it only clicks things macOS reports as clickable.
-
-**Nods don't click, or click by accident.** Go to **Settings › Clicks & Gestures** and adjust **Nod size needed**. The hint underneath shows how big your last nod was. Replaying the guided tour also re-tunes it automatically.
-
-**Stem presses play/pause my music instead.** macOS sends AirPods presses to the "Now Playing" app. AirCursor claims that role while tracking, but if music is playing in another app, that app may win. Head gestures always work.
-
-**Removing an AirPod clicks.** Taking one out sends "pause", which counts as a stem press. Pause tracking first (shake or ⌃⌥T), or turn off Automatic Ear Detection.
-
-## How it works
-
-```
-CMHeadphoneMotionManager (~25 Hz attitude)
-   → MotionDifferentiator      angular rates (deg/s), wrap-around + gap safe
-   → GestureDetector           nod / shake / tilt (direction-agnostic, with cooldown)
-   → PointerMapper             dead zone + sensitivity + bounded acceleration → px/s
-   → PointerSmoother (120 Hz)  frame-rate-independent easing; stops when samples go stale
-   → EventSynthesizer          CGEvent move / click / drag / scroll / keys
-MPRemoteCommandCenter          stem presses (play/pause, next, previous) → triggers
+```bash
+make test      # runs HeadPilotCoreTests & HeadPilotAppTests
+make app       # universal arm64 + x86_64 signed bundle via SwiftPM
+make icon      # regenerates Resources/AppIcon.icns and docs/icon.png
 ```
 
-- **Relative (velocity) mapping.** The pointer follows how fast you turn your head, not your absolute head angle. Nothing to calibrate, and no drift.
-- **Gestures don't move your target.** Recent pointer positions are buffered. When a nod or shake is recognized, the click lands where you were pointing when the gesture began.
-- **Your mouse still works.** Move a real mouse or trackpad and AirCursor picks up from the new position.
-- **Safe by default.** A held drag is released on pause, disconnect, stalled motion or sleep.
+## Permissions
 
-The pointer and gesture core (`Sources/AirCursorCore`) is plain Swift with unit tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for a tour of the code.
+On first launch, **HeadPilot** opens the Guided Tour to walk through one-time macOS permissions under **System Settings › Privacy & Security**:
+1. **Accessibility** — Required to synthesize cursor movement, single/double/right clicks, scrolling, and keyboard shortcuts.
+2. **Bluetooth / Input Monitoring** — Required when reading the Bluetooth HID sensor stream for Android Head Tracker headsets.
+3. **Motion** *(optional)* — Only used if manually switching to macOS Spatial Motion.
 
-## Contributing
+Local `Makefile` and script builds apply a stable designated requirement (`identifier "io.github.vishisht245.HeadPilot"`) so local rebuilds normally preserve your existing Accessibility permission.
 
-Issues and PRs are welcome, especially gesture tuning across AirPods models. Please attach the Diagnostics output to bug reports. PRs get an automated review against the project's rulebook, and merged app changes are released automatically. See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Contributing & Troubleshooting
 
-Using AirCursor? [Share how in Discussions](https://github.com/m-afham/AirCursor/discussions). And if it's useful to you, a ⭐ helps others find it.
+Bug reports and PRs are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)). Open **Settings › Shortcuts & General › Diagnostics** and click **Copy diagnostics** to inspect Bluetooth connection, HID bridge, audio focus, and sample health.
 
-## About the author
+## Credits & Acknowledgments
 
-AirCursor is built by **Muhammad Afham**, a senior iOS & macOS engineer with 7+ years on Apple platforms and 25+ shipped apps. I'm open to senior roles, freelance projects and collaborations.
+HeadPilot builds directly on open-source work by generous authors and contributors:
 
-[mafham.dev](https://mafham.dev) · [LinkedIn](https://www.linkedin.com/in/m-afham/) · [Book a call](https://topmate.io/m_afham)
+- **[Muhammad Afham (`m-afham`)](https://github.com/m-afham)** & **[`AirCursor`](https://github.com/m-afham/AirCursor)** contributors (including [`Su`](https://github.com/m-afham/AirCursor/pull/1) for the self-AX hit-testing fix) — pioneered the original macOS head-tracking pointer architecture, relative velocity smoothing, Smart Hover Click (`ClickableProbe`), nod-calibration Guided Tour, and Ed25519 self-updater (MIT License).
+- **[Nicholas Slattery (`NicholasSlattery`)](https://github.com/NicholasSlattery)** & **[`sony-head-tracker`](https://github.com/NicholasSlattery/sony-head-tracker)** — reverse-engineered and open-sourced the Bluetooth Android Head Tracker HID (`0x0020:0x00E1`) protocol and macOS OpenTrack bridge enabling Sony WF/WH-1000XM5 and third-party spatial headsets on macOS (MIT License).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © [Vishisht Goutam](https://github.com/vishisht245) and HeadPilot contributors, incorporating MIT-licensed code from [`AirCursor`](https://github.com/m-afham/AirCursor) and [`sony-head-tracker`](https://github.com/NicholasSlattery/sony-head-tracker).
 
----
-
-<sub>AirPods, AirPods Pro, AirPods Max, Beats and macOS are trademarks of Apple Inc., registered in the U.S. and other countries. AirCursor is an independent open-source project and is not affiliated with, sponsored by, or endorsed by Apple Inc. The 3D earbuds and app icon are original artwork.</sub>
+<sub>WF-1000XM5, WH-1000XM5, WF/WH-1000XM6, ULT WEAR, and LinkBuds are trademarks of Sony Corporation. Pixel Buds is a trademark of Google LLC. macOS is a trademark of Apple Inc. HeadPilot is an independent open-source project.</sub>

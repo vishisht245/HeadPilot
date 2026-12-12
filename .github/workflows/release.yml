@@ -7,8 +7,8 @@ name: Release
 # - PRs merged by the PR Review workflow call this workflow directly.
 # - Version bump: patch by default. Label the PR `release:minor` or `release:major` for bigger
 #   bumps, or `skip-release` to not release it. Pushing a tag like v2.0.0 by hand also works.
-# - Every release attaches AirCursor-x.y.z.zip and a stable AirCursor.zip, so
-#   https://github.com/<owner>/<repo>/releases/latest/download/AirCursor.zip is always current.
+# - Every release attaches HeadPilot-x.y.z.zip and a stable HeadPilot.zip, so
+#   https://github.com/<owner>/<repo>/releases/latest/download/HeadPilot.zip is always current.
 #
 # Optional, for signed + notarized builds that open without Gatekeeper warnings, add:
 #   MACOS_CERT_P12        base64 of your "Developer ID Application" .p12
@@ -16,7 +16,7 @@ name: Release
 #   NOTARY_APPLE_ID       Apple ID email
 #   NOTARY_TEAM_ID        10-character Team ID
 #   NOTARY_PASSWORD       app-specific password for notarytool
-# Without them, releases are signed with the self-signed "AirCursor Release Signing"
+# Without them, releases are signed with the self-signed "HeadPilot Release Signing"
 # certificate (RELEASE_CERT_P12 base64 + RELEASE_CERT_PASSWORD), which keeps the app's
 # identity stable across updates. Without that either, they're ad-hoc signed.
 # UPDATE_SIGNING_KEY signs the archive for the in-app "Install & Relaunch".
@@ -172,7 +172,7 @@ jobs:
           IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | head -1 | sed -E 's/.*"(.*)"/\1/')"
           echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
-      # Without a Developer ID, sign with the self-signed "AirCursor Release Signing"
+      # Without a Developer ID, sign with the self-signed "HeadPilot Release Signing"
       # certificate. It isn't trusted by Gatekeeper (first installs still need "Open Anyway"),
       # but every release then has the same identity, so macOS keeps Accessibility, Motion and
       # Bluetooth across updates. Ad-hoc signing (no secrets) gives each build a new identity.
@@ -196,12 +196,12 @@ jobs:
           rm "$RUNNER_TEMP/release.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          echo "SIGN_IDENTITY=AirCursor Release Signing" >> "$GITHUB_ENV"
+          echo "SIGN_IDENTITY=HeadPilot Release Signing" >> "$GITHUB_ENV"
 
       - name: Build universal app
         run: |
           SIGN_IDENTITY="${SIGN_IDENTITY:--}" BUILD_NUMBER="${{ github.run_number }}" scripts/build-app.sh
-          ditto -c -k --keepParent build/AirCursor.app "build/AirCursor-$VERSION.zip"
+          ditto -c -k --keepParent build/HeadPilot.app "build/HeadPilot-$VERSION.zip"
 
       - name: Notarize
         if: env.HAS_NOTARY == 'true'
@@ -210,11 +210,11 @@ jobs:
           NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
           NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: |
-          xcrun notarytool submit "build/AirCursor-$VERSION.zip" \
+          xcrun notarytool submit "build/HeadPilot-$VERSION.zip" \
             --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
-          xcrun stapler staple build/AirCursor.app
-          rm "build/AirCursor-$VERSION.zip"
-          ditto -c -k --keepParent build/AirCursor.app "build/AirCursor-$VERSION.zip"
+          xcrun stapler staple build/HeadPilot.app
+          rm "build/HeadPilot-$VERSION.zip"
+          ditto -c -k --keepParent build/HeadPilot.app "build/HeadPilot-$VERSION.zip"
 
       # Signs the final archive so the app's "Install & Relaunch" accepts it. Without the
       # secret the release still publishes, and the app falls back to a manual download.
@@ -226,16 +226,16 @@ jobs:
             echo "::warning::UPDATE_SIGNING_KEY is not set; this release won't install automatically."
             exit 0
           fi
-          swift scripts/update-signing.swift sign "build/AirCursor-$VERSION.zip" > "build/AirCursor-$VERSION.zip.sig"
+          swift scripts/update-signing.swift sign "build/HeadPilot-$VERSION.zip" > "build/HeadPilot-$VERSION.zip.sig"
 
       - name: Publish release
         env:
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          cp "build/AirCursor-$VERSION.zip" build/AirCursor.zip
-          assets=(build/AirCursor.zip "build/AirCursor-$VERSION.zip")
-          if [ -f "build/AirCursor-$VERSION.zip.sig" ]; then assets+=("build/AirCursor-$VERSION.zip.sig"); fi
+          cp "build/HeadPilot-$VERSION.zip" build/HeadPilot.zip
+          assets=(build/HeadPilot.zip "build/HeadPilot-$VERSION.zip")
+          if [ -f "build/HeadPilot-$VERSION.zip.sig" ]; then assets+=("build/HeadPilot-$VERSION.zip.sig"); fi
           # Creates the tag on the released commit if it doesn't exist yet.
           gh release create "$TAG" "${assets[@]}" \
             --repo "${{ github.repository }}" --target "$SHA" \
-            --title "AirCursor $VERSION" --generate-notes
+            --title "HeadPilot $VERSION" --generate-notes

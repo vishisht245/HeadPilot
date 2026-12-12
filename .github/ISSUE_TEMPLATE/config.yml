@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 💬 Questions, ideas and show-and-tell
-    url: https://github.com/m-afham/AirCursor/discussions
-    about: Ask a question, suggest an idea, or share how you use AirCursor.
-  - name: 💼 Work with the author
-    url: https://mafham.dev
-    about: Hiring or looking to collaborate? Reach Muhammad Afham, the iOS & macOS engineer behind AirCursor.
+  - name: 💬 Questions, ideas & headset compatibility
+    url: https://github.com/vishisht245/HeadPilot/discussions
+    about: Ask a question, share tips, or report how your headphones work with HeadPilot.
+  - name: 👤 Developer
+    url: https://github.com/vishisht245
+    about: Built & maintained by Vishisht Goutam.

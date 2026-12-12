@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something isn't working
+about: Report a bug or compatibility issue
 labels: bug
 ---
 
@@ -9,7 +9,7 @@ labels: bug
 **What did you expect?**
 
 **Diagnostics**
-Open AirCursor › Settings › Shortcuts & General › Diagnostics, click **Copy diagnostics**, and paste here:
+Open HeadPilot › Settings › Shortcuts & General › Diagnostics, click **Copy diagnostics**, and paste here:
 
 ```
 (paste here)
@@ -17,5 +17,5 @@ Open AirCursor › Settings › Shortcuts & General › Diagnostics, click **Cop
 
 **Setup**
 - macOS version:
-- AirPods model:
-- AirCursor version:
+- Headphones model:
+- HeadPilot version:

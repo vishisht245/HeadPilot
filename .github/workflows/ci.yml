@@ -22,5 +22,8 @@ jobs:
       - name: Test core logic
         run: swift test
 
-      - name: Build app bundle (arm64)
+      - name: Build app bundle (arm64, SwiftPM)
         run: ARCHS=arm64 SIGN_IDENTITY=- scripts/build-app.sh
+
+      - name: Build HeadPilot app bundle (arm64, Makefile)
+        run: ARCH=arm64 make build

@@ -1,6 +1,10 @@
 MIT License
 
-Copyright (c) 2026 m-afham and AirCursor contributors
+Copyright (c) 2026 Vishisht Goutam and HeadPilot contributors
+Portions derived from AirCursor — Copyright (c) 2026 m-afham and AirCursor contributors
+  https://github.com/m-afham/AirCursor
+Uses sony-head-tracker for Android Head Tracker HID communication —
+  Copyright (c) Nicholas Slattery (https://github.com/NicholasSlattery/sony-head-tracker)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
