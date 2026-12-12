@@ -1,81 +1,119 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="HeadPilot icon">
+  <img src="docs/icon.png" width="116" alt="HeadPilot icon">
 </p>
 
 <h1 align="center">HeadPilot</h1>
 
 <p align="center">
-  <b>Hands-free head-tracking mouse &amp; gesture control for macOS.</b><br>
-  Works with Sony WF/WH-1000XM5 &amp; XM6, ULT WEAR, LinkBuds, Google Pixel Buds Pro, and other Android Head Tracker HID &amp; macOS Spatial headsets.
+  <b>Turn your wireless headphones into a 120 Hz hands-free macOS mouse, scroller, and shortcut controller.</b><br>
+  Unlock built-in head-tracking IMU sensors in <b>Sony WF-1000XM5, WH-1000XM5, XM6, ULT WEAR, LinkBuds, Google Pixel Buds Pro</b>, and <b>Apple Spatial</b> headsets — with zero camera, zero dongles, and 100% local processing.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-15%2B-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 15+">
-  <img src="https://img.shields.io/badge/Head_Tracking-Android_HID_%26_Spatial-111322?style=for-the-badge" alt="Android HID & Spatial">
+  <a href="https://github.com/vishisht245/HeadPilot/releases/latest/download/HeadPilot.zip"><img src="https://img.shields.io/badge/Download-HeadPilot.zip-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="Download HeadPilot"></a>
+  <a href="https://github.com/vishisht245/HeadPilot/releases/latest"><img src="https://img.shields.io/github/v/release/vishisht245/HeadPilot?style=for-the-badge&label=Release" alt="Latest release"></a>
+  <a href="https://github.com/vishisht245/HeadPilot/actions/workflows/ci.yml"><img src="https://github.com/vishisht245/HeadPilot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/macOS-15%2B-111322?style=for-the-badge" alt="macOS 15+">
   <img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT License">
 </p>
 
-## Overview
+<p align="center">
+  <img src="docs/screenshots/welcome.png" width="840" alt="HeadPilot Guided Tour with 3D Sony WF-1000XM5 visualization">
+</p>
 
-**HeadPilot** turns head-tracking IMU sensors in your wireless headphones into a responsive 120 Hz macOS cursor, scroll engine, and shortcut controller. Everything runs locally on your Mac with zero cameras, zero dongles, zero accounts, and zero telemetry.
+---
 
-On first launch, an interactive 5-step **Guided Tour** configures permissions, previews your headset in 3D, calibrates nod depth, and lets you test single clicks, `2×` double-clicks, and right-clicks live.
+## Why HeadPilot?
 
-### Supported Headphones
+Most modern wireless headphones already pack a low-latency 3-axis gyroscope/IMU inside the earcups or earbuds. Instead of leaving it unused on Mac, **HeadPilot** turns subtle head motion into a silky-smooth native macOS cursor and gesture workflow:
 
-| Device / Protocol | Transport | Status |
+- **Works beyond AirPods:** Full support for **Android Head Tracker HID (`0x0020:0x00E1`)** headsets (Sony WF/WH-1000XM5 & XM6, ULT WEAR, LinkBuds, Pixel Buds Pro) alongside automatic fallback to macOS Spatial Motion.
+- **No webcam or battery-draining tracking:** Uses existing Bluetooth IMU packets, pauses the 120 Hz loop when idle, and runs purely in memory on your Mac.
+- **Built for real work (not a toy):**
+  - **Resting stays calm:** Smart Hover only triggers on real buttons, links, tabs, Dock icons, and Finder items — never on text you are reading.
+  - **Deliberate `2×` double-click:** Hover (~0.8s) single-clicks to select; hold steady past **2.0s** until the indigo **`2×`** badge appears, then nod down to double-click open.
+  - **Crisp right-click:** Flick your chin up (`≥ 7°`) to open context menus cleanly, without false triggers from downward nod rebound.
+  - **Hands-off reading scroll:** Switch to **Continuous Slow** Scroll Mode (`⌃⌥S`), tilt your gaze slightly down or up (`> 5°`), and cruise comfortably through articles, PDFs, or code.
+
+---
+
+## Supported Headphones
+
+| Headset / Protocol | Motion Transport | Status |
 |---|---|---|
-| Sony WF-1000XM5, WH-1000XM5, ULT WEAR | Android Head Tracker HID (`0x0020:0x00E1`) | Verified |
-| Sony WF/WH-1000XM6, LinkBuds, Pixel Buds Pro / Pro 2 | Android Head Tracker HID (`0x0020:0x00E1`) | Protocol compatible |
-| Any TWS / Over-Ear implementing Android Head Tracker HID | Android Head Tracker HID (`0x0020:0x00E1`) | Bridge compatible |
-| macOS Spatial Audio Motion headsets | macOS `CMHeadphoneMotionManager` (Auto) | Automatic fallback |
+| Sony **WF-1000XM5**, **WH-1000XM5**, **ULT WEAR** | Android Head Tracker HID (`0x0020:0x00E1`) | Verified |
+| Sony **WF/WH-1000XM6**, **LinkBuds**, **Google Pixel Buds Pro / Pro 2** | Android Head Tracker HID (`0x0020:0x00E1`) | Protocol compatible |
+| Any TWS / Over-Ear with `#AndroidHeadTracker#` HID service | Android Head Tracker HID (`0x0020:0x00E1`) | Bridge compatible |
+| macOS Spatial Audio Motion headphones | macOS `CMHeadphoneMotionManager` (Auto) | Automatic fallback |
 
-## Features & Default Controls
+---
 
-### Head Pointer & Gestures *(all remappable in Settings)*
+## Guided Tour & Smart Controls
 
-| Input | Default Action | Notes |
+On first launch, a 5-step Guided Tour verifies permissions, previews your connected headset in live 3D (`WF-XM5`, `WH-XM5`, `WH-XM4`), tunes nod amplitude to your natural movement, and lets you test clicks, `2×` double-click, and chin-up right-click inside a safe practice sandbox.
+
+<p align="center">
+  <img src="docs/screenshots/tryit.png" width="420" alt="Interactive click, 2x hold-nod, and right-click calibration sandbox">
+  <img src="docs/screenshots/done.png" width="420" alt="HeadPilot gesture and shortcut cheat sheet">
+</p>
+
+### Head Pointer & Gestures *(every input remappable in Settings)*
+
+| Input | Default Action | Smart Behavior |
 |---|---|---|
-| Turn head | Move cursor | Smooth relative velocity mapping across all displays |
-| Hover (rest ~0.8s) | Single left click | Fires only on clickable controls & items (buttons, links, tabs, Dock, Finder icons & labels), never plain text |
-| Nod down | Left click | Restores the cursor to its settled pre-nod anchor so clicks stay on target |
-| Hold 2.0s → Nod down | `2×` Double click | After Hover single-click selects a file, folder, or control, the `2×` badge arms your next downward nod to double-click |
-| Nod up (`≥ 7°` chin flick) | Right click | Clean upward flick opens context menus without disturbing normal downward nods |
-| Tilt head right / left | Next track / Previous track | Controlled directly via OS media keys (without hijacking Now Playing) |
-| Shake head | Pause / resume tracking | Remappable to pause, recenter, click, or disable |
+| Turn head | Move cursor (120 Hz) | Relative velocity mapping across multiple monitors; precision damping `< 14°/s` |
+| Hover (~0.8s) | Single left click | Targets clickable UI, links, Dock & Finder items (`TargetKind`), ignoring body text |
+| Nod down | Left click | Restores cursor to settled pre-nod anchor (`CursorHistory`) so clicks stay on target |
+| Hold 2.0s → Nod down | `2×` Double click | Charges an indigo `2×` badge on Finder/list items after hover select so next nod opens |
+| Nod up (`≥ 7°` chin flick) | Right click | Clean upward-impulse guard rejects downward-nod overshoot |
+| Tilt head right / left | Next / Previous track | Fires OS media keys cleanly without hijacking Now Playing focus |
+| Shake head | Pause / resume tracking | Deliberate 4-swing check prevents accidental triggers while glancing |
 
-### Smart Assist *(toggleable in Menu Bar › Smart Assist & Settings)*
-- **Nod negation:** Damps sharp vertical nod onset and freezes brief post-click rebound so single and double clicks land accurately.
-- **Hover ~0.8s → Hold 2s `2×` double-click:** Keeps plain reading text completely untouched, fires Hover Single-Click first (~0.8s), then charges `2×` over clickable items/files so a downward nod at 2s+ double-clicks cleanly.
-- **Crisp upward right-click guard:** Requires a clean upward chin flick (`≥ 7°` with minimal downward pre-dip) so rebound after downward nods never misfires.
-- **Precision aim:** Smoothly attenuates micro-movements (`< 14°/s`) and slows slightly over interactive controls while keeping wide head turns fast.
-- **Pause while typing:** Freezes cursor drift automatically while you type (ignoring HeadPilot's own shortcuts).
+### Scroll Mode (`⌃⌥S`) & Hold-Key Shortcuts
 
-### Scroll Mode (`⌃⌥S`)
-Press **`⌃⌥S`** (or toggle **Scroll Mode** in the menu bar) to switch between Pointer Mode and Scroll Mode:
-- **Continuous slow *(default)*:** Look slightly down or up (`~5°` past your neutral posture) and hold comfortably to glide smoothly without repetitive nodding. Return upright to stop, or press `⌃⌥C` to re-zero posture.
-- **Move with head:** Direct velocity scrolling that moves only while your head turns or nods.
-
-### Hold-Key Shortcut Modes
-Hold modifier keys while turning or looking with your head to control apps hands-free:
-
-| Hold | Head Motion | Action |
+| Shortcut / Mode | Action | Notes |
 |---|---|---|
-| **`⌘⇧`** | Turn left / right | Previous / next track |
-| **`⌥`** | Look up / down | Volume up / down |
-| **`⌃`** | Turn left / right | Previous / next Space |
-| **`⌘⌥`** | Look up / down | Zoom in (`⌘+`) / zoom out (`⌘-`) |
+| **`⌃⌥S`** | Toggle **Scroll Mode** | Defaults to **Continuous Slow** (gaze down/up `> 5°` to cruise smoothly); optional **Move with head** |
+| **`⌘⇧` + Turn head** | Previous / Next track | Dedicated hold-key track skip without interrupting cursor aim |
+| **`⌥` + Look up / down** | Volume Up / Down | Smooth continuous volume adjustment |
+| **`⌃` + Turn head** | Switch macOS Spaces | Rapid hands-free Space switching |
+| **`⌘⌥` + Look up / down** | Zoom In / Zoom Out | Quick `⌘+` / `⌘-` in browsers, editors, and PDFs |
+| **`⌃⌥T` · `⌃⌥C` · `⌃⌥D` · `⌃⌥R`** | Global shortcuts | Pause/resume · Recenter & zero posture · Start/drop drag · Right-click |
 
-### Global Shortcuts
+---
 
-| Shortcut | Action |
-|---|---|
-| `⌃⌥T` | Pause / resume head tracking |
-| `⌃⌥S` | Toggle Scroll Mode |
-| `⌃⌥C` | Recenter cursor and recalibrate neutral tilt/scroll pose |
-| `⌃⌥D` | Start / drop drag |
-| `⌃⌥R` | Right-click at cursor |
-| `⌘,` | Open Settings |
+## Install & Build
+
+### Option 1: Download App Release
+1. Download [`HeadPilot.zip`](https://github.com/vishisht245/HeadPilot/releases/latest/download/HeadPilot.zip) and drag **`HeadPilot.app`** into `/Applications`.
+2. Right-click → **Open** on first launch if Gatekeeper asks (open-source ad-hoc/self-signed builds).
+3. To use **Android Head Tracker HID** headsets (Sony WF/WH-1000XM5, ULT WEAR, Pixel Buds Pro), place [`sony-head-tracker-macos`](https://github.com/NicholasSlattery/sony-head-tracker) inside `/Applications/HeadPilot.app/Contents/Resources/sony-head-tracker-macos` (or `bin/sony-head-tracker-macos` when building from source).
+
+### Option 2: Build from Source (`macOS 15+`)
+
+```bash
+git clone https://github.com/vishisht245/HeadPilot.git
+cd HeadPilot
+
+# Optional for Sony / Pixel / Android Head Tracker HID headsets:
+# Place or build sony-head-tracker-macos at bin/sony-head-tracker-macos (gitignored)
+
+# Build HeadPilot.app and install to /Applications
+make install
+
+# Or run directly from build/HeadPilot.app
+make run
+```
+
+With Xcode installed, you can also run the full test suite and universal release builder:
+
+```bash
+make test      # runs HeadPilotCoreTests & HeadPilotAppTests
+make app       # universal arm64 + x86_64 signed bundle via SwiftPM
+make icon      # regenerates Resources/AppIcon.icns and docs/icon.png
+```
+
+---
 
 ## Architecture
 
@@ -102,43 +140,41 @@ Android Head Tracker HID (BT HID)      macOS Spatial Motion (CoreMotion)
                   EventSynthesizer (CGEvent)
 ```
 
-For protocol notes on Android Head Tracker HID discovery and coordinate normalization, see [docs/HEAD_TRACKING_PROTOCOL.md](docs/HEAD_TRACKING_PROTOCOL.md).
+For protocol notes on Android Head Tracker HID (`0x0020:0x00E1`), OpenTrack packet decoding, and coordinate normalization, see [docs/HEAD_TRACKING_PROTOCOL.md](docs/HEAD_TRACKING_PROTOCOL.md).
 
-## Build & Install
+---
 
-To enable Sony / Pixel / Android Head Tracker HID devices, place [`sony-head-tracker-macos`](https://github.com/NicholasSlattery/sony-head-tracker) at `bin/sony-head-tracker-macos` (`bin/` binaries are gitignored).
+## FAQ
 
-```bash
-git clone https://github.com/vishisht245/HeadPilot.git
-cd HeadPilot
+<details>
+<summary><b>Does Sony WF-1000XM5 / WH-1000XM5 head tracking actually work on macOS?</b></summary>
 
-# Build HeadPilot.app and install to /Applications
-make install
+Yes. Even though macOS `CMHeadphoneMotionManager` is restricted to Apple spatial audio silicon, Sony WF/WH-1000XM5 (and newer Android Spatial headsets like ULT WEAR & Pixel Buds Pro) expose standard Bluetooth Android Head Tracker HID reports (`0x0020:0x00E1`). HeadPilot activates and reads that stream locally through `sony-head-tracker-macos` on an exclusive loopback UDP port.
+</details>
 
-# Or build and run from build/HeadPilot.app
-make run
-```
+<details>
+<summary><b>Why aren't my headphones streaming motion even when Bluetooth shows Connected?</b></summary>
 
-With Xcode installed, you can also run the full test suite or universal release build:
+Bluetooth headsets generally send head-tracking reports only to the device currently holding audio focus. Open **Control Center › Sound** (or keep *Route Mac sound output to headphones* enabled in Settings) so your headphones are your Mac's active output rather than still playing from your phone.
+</details>
 
-```bash
-make test      # runs HeadPilotCoreTests & HeadPilotAppTests
-make app       # universal arm64 + x86_64 signed bundle via SwiftPM
-make icon      # regenerates Resources/AppIcon.icns and docs/icon.png
-```
+<details>
+<summary><b>How do I grant or refresh macOS Permissions after a local rebuild?</b></summary>
 
-## Permissions
+Under **System Settings › Privacy & Security**, approve **Accessibility** (pointer/click/scroll synthesis) and **Input Monitoring** (Bluetooth HID sensor stream). Local builds embed a stable designated requirement (`io.github.vishisht245.HeadPilot`) so rebuilds usually keep your permission. If macOS gets stuck on an older signature, remove HeadPilot (`−`) in Accessibility and add it back.
+</details>
 
-On first launch, **HeadPilot** opens the Guided Tour to walk through one-time macOS permissions under **System Settings › Privacy & Security**:
-1. **Accessibility** — Required to synthesize cursor movement, single/double/right clicks, scrolling, and keyboard shortcuts.
-2. **Bluetooth / Input Monitoring** — Required when reading the Bluetooth HID sensor stream for Android Head Tracker headsets.
-3. **Motion** *(optional)* — Only used if manually switching to macOS Spatial Motion.
+<details>
+<summary><b>Does HeadPilot send telemetry, use the camera, or hijack Spotify buttons?</b></summary>
 
-Local `Makefile` and script builds apply a stable designated requirement (`identifier "io.github.vishisht245.HeadPilot"`) so local rebuilds normally preserve your existing Accessibility permission.
+No camera, no cloud, zero analytics. And headphone tap/button hijacking is **off by default** so your earbuds keep controlling Spotify/Apple Music directly while HeadPilot uses head tilts or `⌘⇧` + head turn for media skips.
+</details>
+
+---
 
 ## Contributing & Troubleshooting
 
-Bug reports and PRs are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)). Open **Settings › Shortcuts & General › Diagnostics** and click **Copy diagnostics** to inspect Bluetooth connection, HID bridge, audio focus, and sample health.
+Bug reports, headset compatibility notes, and PRs are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)). Open **Settings › Shortcuts & General › Diagnostics** and click **Copy diagnostics** to inspect Bluetooth state, HID bridge status, audio focus, and live packet rate.
 
 ## Credits & Acknowledgments
 
@@ -151,4 +187,4 @@ HeadPilot builds directly on open-source work by generous authors and contributo
 
 [MIT](LICENSE) © [Vishisht Goutam](https://github.com/vishisht245) and HeadPilot contributors, incorporating MIT-licensed code from [`AirCursor`](https://github.com/m-afham/AirCursor) and [`sony-head-tracker`](https://github.com/NicholasSlattery/sony-head-tracker).
 
-<sub>WF-1000XM5, WH-1000XM5, WF/WH-1000XM6, ULT WEAR, and LinkBuds are trademarks of Sony Corporation. Pixel Buds is a trademark of Google LLC. macOS is a trademark of Apple Inc. HeadPilot is an independent open-source project.</sub>
+<sub>WF-1000XM5, WH-1000XM5, WF/WH-1000XM6, ULT WEAR, and LinkBuds are trademarks of Sony Corporation. Pixel Buds is a trademark of Google LLC. macOS and AirPods are trademarks of Apple Inc. HeadPilot is an independent open-source project.</sub>

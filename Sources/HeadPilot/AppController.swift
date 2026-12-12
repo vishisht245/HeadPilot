@@ -215,15 +215,17 @@ final class AppController: ObservableObject {
             MainActor.assumeIsolated { self?.housekeeping() }
         }
 
-        refreshDevices(allowPrompt: false)
-        if motionAuthorization == .authorized { motionRequested = true }
+        if DebugSnapshot.directory == nil {
+            refreshDevices(allowPrompt: false)
+            if motionAuthorization == .authorized { motionRequested = true }
 
-        if accessibilityTrusted {
-            didAutoStart = true
-            setTracking(true, announce: false)
-        } else {
-            // Still spin up motion listeners when possible so status/readout work while user grants Accessibility.
-            updateServices()
+            if accessibilityTrusted {
+                didAutoStart = true
+                setTracking(true, announce: false)
+            } else {
+                // Still spin up motion listeners when possible so status/readout work while user grants Accessibility.
+                updateServices()
+            }
         }
 
         if !suppressAutoTour, needsSetup {
@@ -459,6 +461,7 @@ final class AppController: ObservableObject {
     // MARK: Services orchestration
 
     private var motionNeeded: Bool {
+        guard DebugSnapshot.directory == nil else { return false }
         if motion.isAndroidHIDAvailable && settings.backendMode != .coreMotion {
             return trackingEnabled || (motionRequested && settings.actions.headGestureCanToggleTracking)
         }
@@ -473,7 +476,8 @@ final class AppController: ObservableObject {
     }
 
     private func updateServices() {
-        let wantMotion = motionNeeded || (motionRequested && !settings.hasCompletedOnboarding && !suppressAutoTour)
+        let wantMotion = DebugSnapshot.directory == nil
+            && (motionNeeded || (motionRequested && !settings.hasCompletedOnboarding && !suppressAutoTour))
         if wantMotion {
             if !motion.isActive { motionStartedAt = Self.now }
             motion.start(mode: settings.backendMode, pairedDevices: pairedHeadphones)
