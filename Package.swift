@@ -2,27 +2,29 @@
 import PackageDescription
 
 let package = Package(
-    name: "AirCursor",
+    name: "HeadPilot",
     platforms: [.macOS(.v15)],
     products: [
-        .executable(name: "AirCursor", targets: ["AirCursor"]),
+        .executable(name: "HeadPilot", targets: ["HeadPilot"]),
     ],
     targets: [
-        // Pure, deterministic logic: pointer math, gesture + dwell detection, settings.
-        .target(name: "AirCursorCore"),
-        // The macOS app: CoreMotion, IOBluetooth, CGEvent synthesis, MediaPlayer, UI.
+        // Pure, deterministic logic: pointer math, gesture + dwell detection, smart assist, settings.
+        .target(name: "HeadPilotCore"),
+        // The macOS app: Android Head Tracker HID, CoreMotion, CGEvent, IOBluetooth, CoreAudio, UI.
         .executableTarget(
-            name: "AirCursor",
-            dependencies: ["AirCursorCore"],
+            name: "HeadPilot",
+            dependencies: ["HeadPilotCore"],
             linkerSettings: [
                 .linkedFramework("IOBluetooth"),
                 .linkedFramework("CoreMotion"),
                 .linkedFramework("MediaPlayer"),
                 .linkedFramework("Carbon"),
+                .linkedFramework("CoreBluetooth"),
+                .linkedFramework("SceneKit"),
             ]
         ),
-        .testTarget(name: "AirCursorCoreTests", dependencies: ["AirCursorCore"]),
-        .testTarget(name: "AirCursorAppTests", dependencies: ["AirCursor"]),
+        .testTarget(name: "HeadPilotCoreTests", dependencies: ["HeadPilotCore"]),
+        .testTarget(name: "HeadPilotAppTests", dependencies: ["HeadPilot"]),
     ],
     swiftLanguageModes: [.v5]
 )

@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>AirCursor</string>
+	<string>HeadPilot</string>
 	<key>CFBundleExecutable</key>
-	<string>AirCursor</string>
+	<string>HeadPilot</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.m-afham.AirCursor</string>
+	<string>io.github.vishisht245.HeadPilot</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>AirCursor</string>
+	<string>HeadPilot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -28,15 +28,19 @@
 	<string>15.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
+	<key>NSSupportsSuddenTermination</key>
+	<false/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 AirCursor contributors · MIT License</string>
+	<string>© 2026 Vishisht Goutam · MIT License (Built on AirCursor &amp; sony-head-tracker)</string>
 	<key>NSMotionUsageDescription</key>
-	<string>AirCursor reads your AirPods’ head-tracking sensors so you can move the pointer by turning your head. Motion data never leaves your Mac.</string>
+	<string>HeadPilot reads your headphones’ head-tracking sensors so you can steer the pointer by turning your head. Motion data never leaves your Mac.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>AirCursor uses Bluetooth to find, pair and connect your AirPods.</string>
+	<string>HeadPilot uses Bluetooth to find, pair, and connect head-tracking headphones.</string>
 </dict>
 </plist>

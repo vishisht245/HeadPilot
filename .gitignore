@@ -5,3 +5,9 @@ build/
 xcuserdata/
 DerivedData/
 .DS_Store
+*.log
+bin/HeadPilot
+bin/libHeadPilotCore.a
+bin/modules/
+bin/module-cache/
+bin/sony-head-tracker-macos

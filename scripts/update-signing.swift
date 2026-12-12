@@ -1,4 +1,4 @@
-// Ed25519 signing for update archives (see UpdateSignature in AirCursorCore).
+// Ed25519 signing for update archives (see UpdateSignature in HeadPilotCore).
 //
 //   swift scripts/update-signing.swift generate <private-key-file>
 //       Creates a key pair. Writes the private key (base64) to the file with 0600
