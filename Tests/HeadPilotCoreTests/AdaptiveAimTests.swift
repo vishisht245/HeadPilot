@@ -72,7 +72,10 @@ final class AdaptiveAimTests: XCTestCase {
         var differentiator = MotionDifferentiator()
         for i in 0...760 {
             let t = Double(i) / 25
-            let pitch = [20.0, 23, 26].map { max(0, 1 - abs(t - $0) / 0.16) * -10 }.reduce(0, +)
+            var pitch = 0.0
+            for peak in [20.0, 23.0, 26.0] {
+                pitch += max(0.0, 1.0 - abs(t - peak) / 0.16) * -10.0
+            }
             let yaw = t >= 8 && t < 18 ? sin(t * .pi) * 16 : 0
             let sample = MotionSample(timestamp: t, yaw: AngleMath.radians(yaw), pitch: AngleMath.radians(pitch), roll: 0)
             if let rates = differentiator.push(sample) {
