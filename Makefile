@@ -24,6 +24,7 @@ build:
 		chmod +x build/HeadPilot.app/Contents/Resources/sony-head-tracker-macos; \
 	fi
 	cp Resources/AppIcon.icns build/HeadPilot.app/Contents/Resources/AppIcon.icns 2>/dev/null || true
+	cp docs/gestures.html build/HeadPilot.app/Contents/Resources/gestures.html
 	cp Resources/Info.plist build/HeadPilot.app/Contents/Info.plist
 	printf 'APPL????' > build/HeadPilot.app/Contents/PkgInfo
 	@if [ -f build/HeadPilot.app/Contents/Resources/sony-head-tracker-macos ]; then \

@@ -5,6 +5,32 @@ import XCTest
 
 final class ClickableProbeTests: XCTestCase {
     @MainActor
+    func testClickPairsAreCompleteAndExclusiveWithoutPostingToDesktop() async throws {
+        var received: [CGEvent] = []
+        let synth = EventSynthesizer { received.append($0) }
+        let point = CGPoint(x: 100, y: 100)
+        synth.click(.left, at: point)
+        synth.click(.right, at: point)
+        synth.click(.left, at: point, count: 2)
+        for _ in 0..<100 {
+            if received.count >= 8 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(received.count, 8)
+        for number in 1...4 {
+            let pair = received.filter { $0.getIntegerValueField(.mouseEventNumber) == Int64(number) }
+            let types: [CGEventType] = number == 2 ? [.rightMouseDown, .rightMouseUp] : [.leftMouseDown, .leftMouseUp]
+            XCTAssertEqual(pair.map(\.type), types)
+            XCTAssertTrue(pair.allSatisfy { $0.location == point })
+            XCTAssertTrue(pair.allSatisfy { $0.getIntegerValueField(.mouseEventClickState) == (number == 4 ? 2 : 1) })
+        }
+    }
+
+    @MainActor private final class ProbeState {
+        var returned = false
+    }
+
+    @MainActor
     func testOwnSwiftUIWindowSkipsAXAndCompletesAsynchronouslyThroughOverlay() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
@@ -34,21 +60,45 @@ final class ClickableProbeTests: XCTestCase {
         overlay.orderFrontRegardless()
         defer { overlay.close() }
 
-        // Let WindowServer publish the newly ordered windows before hit-testing.
-        try await Task.sleep(for: .milliseconds(100))
-
+        // WindowServer can take longer than one fixed delay to publish both windows.
+        // Don't accidentally run the probe against another app while waiting.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while ContinuousClock.now < deadline {
+            let center = NSPoint(x: window.frame.midX, y: window.frame.midY)
+            if NSWindow.windowNumber(at: center, belowWindowWithWindowNumber: 0) == window.windowNumber { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
         let point = CGPoint(x: window.frame.midX, y: screen.frame.maxY - window.frame.midY)
+        let number = NSWindow.windowNumber(at: ScreenGeometry.cocoaPoint(from: point), belowWindowWithWindowNumber: 0)
+        guard number == window.windowNumber else {
+            XCTFail("Expected the test window \(window.windowNumber) below the overlay, got \(number)")
+            return
+        }
         XCTAssertTrue(ClickableProbe.describe(point).contains("AX query skipped"),
                       "Expected window \(window.windowNumber) at \(window.frame), hit \(NSWindow.windowNumber(at: ScreenGeometry.cocoaPoint(from: point), belowWindowWithWindowNumber: 0)) at \(point)")
         let completed = expectation(description: "Own-window probe remains responsive")
-        var returned = false
+        let state = ProbeState()
         ClickableProbe.check(point) { clickable in
             XCTAssertTrue(Thread.isMainThread)
-            XCTAssertTrue(returned, "Keep the existing asynchronous completion contract")
+            XCTAssertTrue(state.returned, "Keep the existing asynchronous completion contract")
             XCTAssertTrue(clickable)
             completed.fulfill()
         }
-        returned = true
+        state.returned = true
         await fulfillment(of: [completed], timeout: 2)
+
+        // Only the tour's practice folder accepts a hold-to-open nod.
+        let buttonKind = await withCheckedContinuation { continuation in
+            ClickableProbe.inspect(point) { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(buttonKind, .singleActionControl)
+        let content = try XCTUnwrap(window.contentView)
+        let folder = PointerTarget.TargetView(frame: content.bounds)
+        folder.supportsDoubleClick = true
+        content.addSubview(folder)
+        let folderKind = await withCheckedContinuation { continuation in
+            ClickableProbe.inspect(point) { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(folderKind, .doubleClickTarget)
     }
 }

@@ -49,6 +49,11 @@ final class MenuBarManager: NSObject, NSMenuDelegate, NSWindowDelegate {
     private func updateStatusButton() {
         guard let button = statusItem.button else { return }
         let symbol = controller.menuBarSymbol
+        let title = controller.isDragging ? " Drop ⌃⌥D" : ""
+        if button.title != title {
+            button.imagePosition = controller.isDragging ? .imageLeading : .imageOnly
+            button.title = title
+        }
         let tooltip = "HeadPilot — \(controller.statusText)"
 
         if symbol != lastRenderedSymbol {
@@ -173,7 +178,7 @@ final class MenuBarManager: NSObject, NSMenuDelegate, NSWindowDelegate {
         dragItem.keyEquivalentModifierMask = [.control, .option]
         dragItem.target = self
         dragItem.state = controller.isDragging ? .on : .off
-        dragItem.isEnabled = controller.trackingEnabled && controller.accessibilityTrusted
+        dragItem.isEnabled = controller.trackingEnabled && controller.accessibilityTrusted && controller.mode == .pointer
         menu.addItem(dragItem)
 
         let rightClickItem = NSMenuItem(
@@ -183,7 +188,7 @@ final class MenuBarManager: NSObject, NSMenuDelegate, NSWindowDelegate {
         )
         rightClickItem.keyEquivalentModifierMask = [.control, .option]
         rightClickItem.target = self
-        rightClickItem.isEnabled = controller.trackingEnabled && controller.accessibilityTrusted
+        rightClickItem.isEnabled = controller.trackingEnabled && controller.accessibilityTrusted && !controller.isDragging
         menu.addItem(rightClickItem)
 
         menu.addItem(.separator())
@@ -196,47 +201,62 @@ final class MenuBarManager: NSObject, NSMenuDelegate, NSWindowDelegate {
         menu.addItem(.separator())
 
         // 4. Quick Gesture & Hold-Key Toggles
+        let settings = controller.effective
+        let profile = NSMenuItem(title: "Profile · " + controller.activeProfile.rawValue, action: nil, keyEquivalent: "")
+        menu.addItem(profile)
+        let guide = NSMenuItem(title: "Gesture Guide…", action: #selector(openGuide), keyEquivalent: "")
+        guide.target = self
+        menu.addItem(guide)
+        let hoverAction = settings.actions[.dwell]
         let hoverItem = NSMenuItem(
-            title: String(format: "Hover to Single Click (%.1fs)", controller.settings.dwell.duration),
+            title: String(format: "Hover → %@ (%.1fs)", hoverAction.displayName, settings.dwell.duration),
             action: #selector(toggleHoverClick),
             keyEquivalent: ""
         )
+        if settings.interaction.readingMode || settings.interaction.restMenu || controller.activeProfile == .focus {
+            hoverItem.title = "Hover paused by Smart Controls"
+            hoverItem.action = nil
+        }
         hoverItem.target = self
-        hoverItem.state = controller.settings.dwell.enabled ? .on : .off
-        hoverItem.toolTip = String(
-            format: "Rest ~%.1fs on buttons, links, or icons to single-click automatically.",
-            controller.settings.dwell.duration
-        )
+        hoverItem.state = settings.dwell.enabled ? .on : .off
+        hoverItem.toolTip = settings.dwell.smart
+            ? "Rest on a button, link or icon to trigger the hover action."
+            : "Rest anywhere to trigger the hover action."
         menu.addItem(hoverItem)
 
         let nodItem = NSMenuItem(title: "Nod Down to Left Click", action: #selector(toggleNodClick), keyEquivalent: "")
         nodItem.target = self
-        nodItem.state = controller.settings.actions[.nod] == .leftClick ? .on : .off
-        nodItem.toolTip = "Nod downward to left-click. Hold steady past Hover Click until 2× appears to double-click instead."
+        nodItem.state = settings.actions[.nod] == .leftClick ? .on : .off
+        nodItem.toolTip = "Nod downward to left-click where the pointer was before the nod."
         menu.addItem(nodItem)
 
         let nodUpRightItem = NSMenuItem(title: "Nod Up to Right Click", action: #selector(toggleNodUpRightClick), keyEquivalent: "")
         nodUpRightItem.target = self
-        nodUpRightItem.state = controller.settings.smartAssist.nodUpToRightClick ? .on : .off
-        nodUpRightItem.toolTip = "Quick deliberate chin flick up (≥ 7°) to right-click without changing downward nods."
+        nodUpRightItem.state = settings.smartAssist.nodUpToRightClick ? .on : .off
+        nodUpRightItem.toolTip = "With Nod set to Left click, flick your chin up and back to right-click."
         menu.addItem(nodUpRightItem)
 
         let holdDoubleItem = NSMenuItem(
-            title: String(format: "Hold %.1fs → 2× Double-Click Nod", controller.settings.smartAssist.doubleClickHoldDuration),
+            title: String(format: "Hold %.1fs → 2× Double-Click Nod", settings.effectiveDoubleClickHoldDuration),
             action: #selector(toggleHoldStillDoubleClick),
             keyEquivalent: ""
         )
+        if settings.interaction.readingMode || settings.interaction.restMenu || controller.activeProfile == .focus || settings.interaction.doubleNod {
+            holdDoubleItem.title = "2× badge paused by Smart Controls"
+            holdDoubleItem.action = nil
+        }
         holdDoubleItem.target = self
-        holdDoubleItem.state = controller.settings.smartAssist.holdStillDoubleClick ? .on : .off
-        holdDoubleItem.toolTip = String(
-            format: "After Hover Click or %.1fs still over clickable targets, the 2× badge arms your next downward nod to double-click.",
-            controller.settings.smartAssist.doubleClickHoldDuration
-        )
+        holdDoubleItem.state = settings.smartAssist.holdStillDoubleClick ? .on : .off
+        holdDoubleItem.toolTip = "With Nod set to Left click, hold over a file or row until 2× appears, then nod down."
         menu.addItem(holdDoubleItem)
 
         let tiltItem = NSMenuItem(title: "Tilt to Skip Tracks", action: #selector(toggleTiltMedia), keyEquivalent: "")
+        if controller.activeProfile == .browse || controller.activeProfile == .media {
+            tiltItem.title = controller.activeProfile == .browse ? "Tilt · Back / Forward" : "Tilt · Previous / Next Track"
+            tiltItem.action = nil
+        }
         tiltItem.target = self
-        tiltItem.state = (controller.settings.actions[.tiltLeft] == .previousTrack && controller.settings.actions[.tiltRight] == .nextTrack) ? .on : .off
+        tiltItem.state = (settings.actions[.tiltLeft] == .previousTrack && settings.actions[.tiltRight] == .nextTrack) ? .on : .off
         tiltItem.toolTip = "Tilt head toward right shoulder for Next Track, left for Previous Track."
         menu.addItem(tiltItem)
 
@@ -593,6 +613,7 @@ final class MenuBarManager: NSObject, NSMenuDelegate, NSWindowDelegate {
         controller.setMode(controller.mode == .pointer ? .scroll : .pointer)
     }
     @objc private func recenter() { controller.recenterNow() }
+    @objc private func openGuide() { controller.openGuide() }
     @objc private func toggleDrag() { controller.toggleDragNow() }
 
     @objc private func triggerRightClick() {

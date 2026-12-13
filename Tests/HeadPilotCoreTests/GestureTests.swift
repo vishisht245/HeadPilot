@@ -48,6 +48,42 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(feed(&d, pitch: dip(-7, over: 0.5)).map(\.gesture), [.nod])
     }
 
+    func testNodAfterSlowAimRestoresTheNewTarget() throws {
+        for direction in [-1.0, 1.0] {
+            var d = GestureDetector()
+            d.settings.nodAmplitude = 15
+            d.distinctNodDirections = true
+            let pitch = [0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, -0.1, 0, 0]
+                + [6.0, 14, 20, 13, 5, 0, 0].map { $0 * direction }
+            let yaw = pitch.indices.map { Double(min(8, $0)) * 0.6 }
+            var cursor = CursorHistory()
+            for i in pitch.indices {
+                cursor.append(Vec2(100 + Double(min(i, 8)) * 12, 200 + (i > 12 ? pitch[i] : 0)), at: Double(i) / hz)
+            }
+            let events = feed(&d, pitch: pitch, yaw: yaw)
+            let event = try XCTUnwrap(events.first)
+            XCTAssertEqual(events.count, 1)
+            XCTAssertEqual(event.isUpward, direction > 0)
+            XCTAssertEqual(event.startTime, 12 / hz, accuracy: 1e-6)
+            let target = Vec2(196, 200)
+            for stabilize in [false, true] {
+                XCTAssertEqual(cursor.gesturePosition(for: event.gesture, startingAt: event.startTime, stabilize: stabilize), target)
+            }
+        }
+    }
+
+    func testNodKeepsTheFinalFineAdjustmentAtLowSampleRates() {
+        var history = CursorHistory()
+        history.append(Vec2(182, 200), at: 0.45)
+        history.append(Vec2(190, 200), at: 0.50)
+        history.append(Vec2(196, 200), at: 0.55)
+        history.append(Vec2(196, 200), at: 0.60)
+        history.append(Vec2(196, 220), at: 0.65)
+        for stabilize in [false, true] {
+            XCTAssertEqual(history.gesturePosition(for: .nod, startingAt: 0.60, stabilize: stabilize), Vec2(196, 200))
+        }
+    }
+
     func testUpwardNodDetected() {
         var d = GestureDetector()
         XCTAssertEqual(feed(&d, pitch: dip(10, over: 0.4)).map(\.gesture), [.nod])
@@ -96,6 +132,96 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(feed(&d, pitch: two).map(\.gesture), [.nod, .nod])
     }
 
+    func testNodDuringCooldownDoesNotReplayWhenTimerExpires() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        let pitch = [0.0, 0, 0, -6, -14, -20, -13, -5, 0, 0, 0, 0, 0, 0,
+                     -7, -16, -21, -13, -5, 0, 0, 0, 0, 0]
+        let events = feed(&d, pitch: pitch)
+        XCTAssertEqual(events.map(\.gesture), [.nod])
+        let fresh = feed(&d, pitch: dip(-20, over: 0.32), start: Double(pitch.count) / hz)
+        XCTAssertEqual(fresh.map(\.gesture), [.nod])
+    }
+
+    func testChinHoldJustAfterClickStillBlocksRestAndRelease() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        d.distinctNodDirections = true
+        let pitch = [0.0, 0, 0, -6, -14, -20, -13, -5, 0, 0, -6, -14, -20]
+            + Array(repeating: -20.0, count: 30)
+        XCTAssertEqual(feed(&d, pitch: pitch).map(\.gesture), [.nod])
+        XCTAssertTrue(d.chinHeld)
+        XCTAssertTrue(d.suppressesRest)
+        let lift = [-14.0, -6, 0, 2] + Array(repeating: 0.0, count: 10)
+        XCTAssertTrue(feed(&d, pitch: lift, start: Double(pitch.count) / hz).isEmpty)
+        XCTAssertFalse(d.chinHeld)
+    }
+
+    func testTiltStartedDuringNodCooldownRequiresAFreshLean() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        let nod = [0.0, 0, 0, -6, -14, -20, -13, -5, 0, 0, 0, 0, 0, 0, 0]
+        XCTAssertEqual(feed(&d, pitch: nod).map(\.gesture), [.nod])
+        let early = Array(repeating: 30.0, count: 18)
+        XCTAssertTrue(tiltRun(&d, rolls: early, start: Double(nod.count) / hz).isEmpty)
+        let fresh = Array(repeating: 0.0, count: 8) + early
+        let events = tiltRun(&d, rolls: fresh, start: Double(nod.count + early.count) / hz)
+        XCTAssertEqual(events.map(\.gesture), [.tiltRight])
+    }
+
+    func testStrongUpFlickReturnDoesNotLockOutHover() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        d.distinctNodDirections = true
+        let pitch = [0.0, 0, 0, 9, 20, 30, 24, 16, 10, 7, 3, 0] + Array(repeating: 0, count: 25)
+        XCTAssertEqual(feed(&d, pitch: pitch).map(\.isUpward), [true])
+        XCTAssertFalse(d.suppressesRest)
+        XCTAssertFalse(d.chinHeld)
+    }
+
+    func testLiftThroughCenterIntoChinHoldCannotRightClick() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        d.distinctNodDirections = true
+        let dip = [0.0, 0, 0, 5, 17, 29, 35, 32, 24, 15, 8, 1, -8, -20, -35, -48, -55]
+            + Array(repeating: -55.0, count: 20)
+        XCTAssertTrue(feed(&d, pitch: dip).isEmpty)
+        XCTAssertTrue(d.chinHeld)
+        let lift = [-45.0, -32, -20, -8, 0] + Array(repeating: 0, count: 15)
+        XCTAssertTrue(feed(&d, pitch: lift, start: Double(dip.count) / hz).isEmpty)
+        XCTAssertFalse(d.chinHeld)
+    }
+
+    func testDeepUpFlickCanFinishSettlingAfterReturningInTime() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        d.distinctNodDirections = true
+        let lift = [0.0, 0, 0, 3, 9, 16, 24, 31, 38, 44, 49, 52, 54, 52, 49, 44, 38, 31, 23, 15, 8, 0, -6, -9, -7, -4, -1]
+        let events = feed(&d, pitch: lift + Array(repeating: 0.0, count: 24))
+        XCTAssertEqual(events.map(\.isUpward), [true])
+        XCTAssertFalse(d.chinHeld)
+        XCTAssertFalse(d.suppressesRest)
+    }
+
+    func testUpFlickSettlingAllowanceCannotTurnAStationaryDipIntoAClick() {
+        var d = GestureDetector()
+        d.settings.nodAmplitude = 15
+        d.distinctNodDirections = true
+        let lift = [0.0, 0, 0, 10, 20, 35, 48, 54, 45, 30, 15, 0, -7, -9]
+        XCTAssertTrue(feed(&d, pitch: lift + Array(repeating: -9.0, count: 30)).isEmpty)
+        XCTAssertTrue(d.chinHeld)
+    }
+
+    func testTurningThroughTiltAngleCannotSkipATrack() {
+        for enabled in [all, [.tiltLeft, .tiltRight]] {
+            var d = GestureDetector()
+            let yaw = (0...14).map { Double($0) * 4 }
+            let roll = [0.0, 10, 24, 28, 34, 35, 36, 36, 35, 34, 33, 30, 26, 15, 0]
+            let events = feed(&d, pitch: Array(repeating: 0, count: yaw.count), yaw: yaw, roll: roll, enabled: enabled)
+            XCTAssertTrue(events.isEmpty)
+        }
+    }
+
     func testLongShakeFiresOnce() {
         var d = GestureDetector()
         // Two full seconds of shaking must toggle once, not off-on-off-on.
@@ -108,6 +234,16 @@ final class GestureTests: XCTestCase {
     func testDisabledGesturesDoNotFire() {
         var d = GestureDetector()
         XCTAssertTrue(feed(&d, pitch: dip(-12, over: 0.4), enabled: [.shake]).isEmpty)
+    }
+
+    func testReleasingHoldKeyDoesNotReplayACompletedVolumeGestureAsANod() {
+        var d = GestureDetector()
+        let movement = dip(-12, over: 0.4, tail: 0)
+        XCTAssertTrue(feed(&d, pitch: movement, enabled: []).isEmpty)
+        let release = Double(movement.count) / hz
+        XCTAssertTrue(feed(&d, pitch: [0, 0, 0], start: release).isEmpty)
+        let next = feed(&d, pitch: dip(-12, over: 0.4), start: release + 3 / hz)
+        XCTAssertEqual(next.map(\.gesture), [.nod])
     }
 
     func testShakeDetected() {
@@ -169,6 +305,13 @@ final class GestureTests: XCTestCase {
     func testBriefTiltDoesNotFire() {
         var d = GestureDetector()
         XCTAssertTrue(tiltRun(&d, rolls: [0, 0, 30, 30, 0, 0]).isEmpty)
+    }
+
+    func testLongTiltCannotSkipBackOnReturn() {
+        var d = GestureDetector()
+        let track = Array(repeating: 0.0, count: 10) + Array(repeating: 28.0, count: 140)
+            + Array(repeating: 0.0, count: 30)
+        XCTAssertEqual(tiltRun(&d, rolls: track).map(\.gesture), [.tiltRight])
     }
 
     func testStaleNeutralRecovers() {

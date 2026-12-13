@@ -31,7 +31,7 @@ Most modern wireless headphones already pack a low-latency 3-axis gyroscope/IMU 
 - **No webcam or battery-draining tracking:** Uses existing Bluetooth IMU packets, pauses the 120 Hz loop when idle, and runs purely in memory on your Mac.
 - **Built for real work (not a toy):**
   - **Resting stays calm:** Smart Hover only triggers on real buttons, links, tabs, Dock icons, and Finder items — never on text you are reading.
-  - **Deliberate `2×` double-click:** Hover (~0.8s) single-clicks to select; hold steady past **2.0s** until the indigo **`2×`** badge appears, then nod down to double-click open.
+  - **Deliberate `2×` double-click** — Rest on a file to select it after about 0.8 seconds. Keep still for **2.0 seconds total**, then nod down when the indigo **`2×`** badge appears.
   - **Crisp right-click:** Flick your chin up (`≥ 7°`) to open context menus cleanly, without false triggers from downward nod rebound.
   - **Hands-off reading scroll:** Switch to **Continuous Slow** Scroll Mode (`⌃⌥S`), tilt your gaze slightly down or up (`> 5°`), and cruise comfortably through articles, PDFs, or code.
 
@@ -57,7 +57,11 @@ On first launch, a 5-step Guided Tour verifies permissions, previews your connec
   <img src="docs/screenshots/done.png" width="420" alt="HeadPilot gesture and shortcut cheat sheet">
 </p>
 
-### Head Pointer & Gestures *(every input remappable in Settings)*
+### Head Pointer & Gestures
+
+Open the [offline gesture guide](docs/gestures.html) locally or choose **Gesture Guide** in the HeadPilot menu. It includes motion previews, searchable controls and conflict rules.
+
+**Quick nod or chin hold?** Dip and return in one motion to click. A sustained dip cancels pending clicks and the 2× badge through the return to neutral. Settle for 0.2 seconds before another gesture. Use `⌃⌥C` to reset your posture if needed. Start and drop a drag with `⌃⌥D`. Hover and nods stay off during a drag.
 
 | Input | Default Action | Smart Behavior |
 |---|---|---|
@@ -68,6 +72,21 @@ On first launch, a 5-step Guided Tour verifies permissions, previews your connec
 | Nod up (`≥ 7°` chin flick) | Right click | Clean upward-impulse guard rejects downward-nod overshoot |
 | Tilt head right / left | Next / Previous track | Fires OS media keys cleanly without hijacking Now Playing focus |
 | Shake head | Pause / resume tracking | Deliberate 4-swing check prevents accidental triggers while glancing |
+
+**Tuning clicks** — In Settings › Clicks & Gestures, set Nod to Left click to use the chin-up and `2×` shortcuts. The minimum hold time counts from when the pointer settles. With hover enabled, HeadPilot allows at least 0.9 seconds after the hover action before showing `2×`. The menu shows the total hold time.
+
+The `2×` badge requires a confirmed target such as a Finder item or list row, even if you allow hover clicks anywhere. If motion drops out or you use a hold-key shortcut, move the pointer again to start a fresh hover.
+
+### Smart Controls
+
+Use **Test gestures safely** in pointer mode to try your bindings with live headphone motion. Each prompt checks for missed or multiple actions. The hover step uses a virtual target. Desktop actions resume when the panel closes. While dragging, the menu bar shows **Drop ⌃⌥D** and head clicks stay disabled.
+
+- **Fine aiming** in Pointer adjusts smoothing with speed, estimates tremor and drift in memory, and gently steers inside small controls identified by Accessibility. Each adjustment has its own switch.
+- **Personal calibration** samples 30 seconds of resting, turning and nodding. Use the keyboard or mouse to review, apply or cancel the suggestions. The quality panel shows sample frequency, timing variation and gaps.
+- **App profiles** follow the front app. Browse and Media replace tilt bindings. Precision slows movement and disables magnetic assistance. Reading and Focus turn off hover and the 2× badge. Optional edge scrolling works in Reading.
+- **Radial menu** opens with `⌃⌥M`. Look left, up or right for 0.45 seconds to choose, or down to cancel. The optional three-second rest trigger replaces hover and the 2× badge.
+- **Double nod** replaces the 2× badge and waits up to 0.58 seconds before sending a single click. Other options include longer hover timing during drift, idle pause and modifier tools for precision (`⇧`) and clutch (`⌃⇧`).
+- **macOS Shortcuts** run by name. Enter a trusted shortcut in Smart Controls and map Run macOS Shortcut in Clicks & Gestures.
 
 ### Scroll Mode (`⌃⌥S`) & Hold-Key Shortcuts
 

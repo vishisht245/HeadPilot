@@ -33,6 +33,54 @@ final class SmartAssistTests: XCTestCase {
         XCTAssertEqual(sustained.pitch, -45, accuracy: 1e-9)
     }
 
+    func testSustainedPitchDoesNotKeepRestartingNodSuppression() {
+        var filter = NodNegationFilter()
+        for tick in 0...30 {
+            let t = Double(tick) * 0.04
+            let result = filter.filter(rates: rate(pitch: -24), now: t, enabled: true)
+            if t >= 0.25 { XCTAssertEqual(result.pitch, -24, accuracy: 1e-9) }
+        }
+        _ = filter.filter(rates: rate(), now: 1.24, enabled: true)
+        let nextNod = filter.filter(rates: rate(pitch: -40), now: 1.28, enabled: true)
+        XCTAssertLessThan(abs(nextNod.pitch), 10)
+    }
+
+    func testFineAimMatchesSteadyTurnDespiteUnevenPacketDelivery() {
+        // The headset produces a sample every 40 ms, but alternate reports arrive late.
+        for delay in [0.0, 0.012, 0.025] {
+            var differentiator = MotionDifferentiator()
+            var filter = PrecisionRateFilter()
+            var last = 0.0
+            for tick in 0...50 {
+                let sensorTime = Double(tick) * 0.04
+                let arrival = sensorTime + (tick.isMultiple(of: 2) ? 0 : delay)
+                let sample = MotionSample(timestamp: arrival, yaw: AngleMath.radians(6 * sensorTime),
+                                          pitch: AngleMath.radians(-4 * sensorTime), roll: 0)
+                defer { last = arrival }
+                guard let rates = differentiator.push(sample) else { continue }
+                let result = filter.filter(rates, dt: arrival - last)
+                if tick >= 2 {
+                    XCTAssertEqual(result.yaw, 6, accuracy: 1e-9)
+                    XCTAssertEqual(result.pitch, -4, accuracy: 1e-9)
+                }
+            }
+        }
+    }
+
+    func testFineAimDoesNotCarryMomentumAcrossStopsReversalsOrGaps() {
+        var filter = PrecisionRateFilter()
+        _ = filter.filter(rate(yaw: 6, pitch: -8), dt: 0.04)
+        let reverse = rate(yaw: -4, pitch: 0)
+        XCTAssertEqual(filter.filter(reverse, dt: 0.04), reverse)
+        let fast = rate(yaw: -60, pitch: 32)
+        XCTAssertEqual(filter.filter(fast, dt: 0.04), fast)
+        let afterGap = rate(yaw: -10, pitch: 8)
+        XCTAssertEqual(filter.filter(afterGap, dt: 0.16), afterGap)
+        XCTAssertEqual(filter.filter(rate(yaw: -3), dt: 0.04).yaw, -3)
+        filter.reset()
+        XCTAssertEqual(filter.filter(rate(yaw: -7), dt: 0.04).yaw, -7)
+    }
+
     func testNodNegationFreezesPostGestureReboundUntilSettled() {
         var filter = NodNegationFilter()
         filter.notifyGestureFired(now: 2.0)

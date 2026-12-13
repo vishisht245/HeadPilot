@@ -80,7 +80,8 @@ public struct NodNegationFilter: Sendable {
                 reboundUntil = now + Self.reboundLockDuration
                 return AngularRates(timestamp: rates.timestamp, yaw: rates.yaw * 0.35, pitch: 0, roll: rates.roll)
             }
-            if elapsed > Self.reversalWindow || abs(rates.pitch) < 7.0 {
+            // A sustained look mustn't start a fresh nod impulse every 0.45s.
+            if abs(rates.pitch) < 7.0 || rates.pitch * impulseSign < 0 {
                 impulseStart = nil
                 impulseSign = 0
             } else if elapsed < Self.impulseWindow {
@@ -114,7 +115,7 @@ public struct StabilityDoubleClickTracker: Sendable {
 
     private var anchor: Vec2?
     private var stableSince: TimeInterval = 0
-    private var isArmed = false
+    public private(set) var isArmed = false
     private var graceAnchor: Vec2?
     private var graceUntil: TimeInterval = -.infinity
 
@@ -133,7 +134,8 @@ public struct StabilityDoubleClickTracker: Sendable {
         now: TimeInterval,
         holdDuration: TimeInterval,
         radius: Double,
-        enabled: Bool
+        enabled: Bool,
+        targetConfirmed: Bool = true
     ) -> State {
         guard enabled, holdDuration.isFinite, holdDuration >= 0.5, radius.isFinite, radius > 0 else {
             reset()
@@ -153,12 +155,15 @@ public struct StabilityDoubleClickTracker: Sendable {
         }
 
         if position.distance(to: a) > radius {
-            if isArmed {
-                graceAnchor = a
-                graceUntil = now + Self.nodLaunchGrace
-            }
             anchor = position
             stableSince = now
+            isArmed = false
+            return State(progress: nil, isArmed: false)
+        }
+
+        // Count time spent waiting for the probe, but never arm (even invisibly)
+        // or create a nod grace window without a confirmed target.
+        guard targetConfirmed else {
             isArmed = false
             return State(progress: nil, isArmed: false)
         }
@@ -186,10 +191,8 @@ public struct StabilityDoubleClickTracker: Sendable {
         now: TimeInterval,
         tolerance: Double = 40.0
     ) -> Bool {
-        if isArmed {
-            consume(at: now)
-            return true
-        }
+        // The grace anchor is refreshed on every armed frame. Check the restored
+        // position even if the pointer hasn't left the visible badge yet.
         if let ga = graceAnchor, now <= graceUntil, settledPoint.distance(to: ga) <= tolerance {
             consume(at: now)
             return true
@@ -203,6 +206,42 @@ public struct StabilityDoubleClickTracker: Sendable {
         graceAnchor = nil
         graceUntil = -.infinity
         stableSince = now
+    }
+}
+
+/// HID packets carry arrival times. A delayed reading followed closely by the
+/// next one can turn a steady small movement into a large velocity spike.
+/// Average displacement over both intervals *before* dead zone and acceleration.
+public struct PrecisionRateFilter: Sendable {
+    private var previous: (rates: AngularRates, dt: TimeInterval)?
+
+    public init() {}
+
+    public mutating func reset() { previous = nil }
+
+    public mutating func filter(_ rates: AngularRates, dt: TimeInterval) -> AngularRates {
+        guard dt >= MotionDifferentiator.minInterval, dt <= PointerSmoother.staleAfter else {
+            reset()
+            return rates
+        }
+        defer { previous = (rates, dt) }
+        guard let previous else { return rates }
+
+        func steady(_ current: Double, _ last: Double) -> Double {
+            // Don't drag an old movement into a stop, reversal or new turn.
+            guard current * last > 0 else { return current }
+            let mean = (last * previous.dt + current * dt) / (previous.dt + dt)
+            // Fade back to raw input for deliberate, faster travel.
+            let rawWeight = min(max((abs(mean) - SmartPointerAssist.fullSpeedThreshold) / 6, 0), 1)
+            return mean + (current - mean) * rawWeight
+        }
+
+        return AngularRates(
+            timestamp: rates.timestamp,
+            yaw: steady(rates.yaw, previous.rates.yaw),
+            pitch: steady(rates.pitch, previous.rates.pitch),
+            roll: rates.roll
+        )
     }
 }
 

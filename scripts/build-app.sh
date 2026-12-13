@@ -38,6 +38,7 @@ if [[ -x bin/sony-head-tracker-macos ]]; then
   cp bin/sony-head-tracker-macos "$APP/Contents/Resources/sony-head-tracker-macos"
   chmod +x "$APP/Contents/Resources/sony-head-tracker-macos"
 fi
+cp docs/gestures.html "$APP/Contents/Resources/gestures.html"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # Version: VERSION from the release workflow, else the latest release tag, so local builds

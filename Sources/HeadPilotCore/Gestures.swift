@@ -44,7 +44,18 @@ public struct GestureDetector: Sendable {
         let pitch: Double  // degrees
     }
 
+    private var pitchGuard = PitchGuard()
+    public var chinHeld: Bool { pitchGuard.holding }
+    public private(set) var suppressesRest = false
+    public private(set) var tiltActive = false
+    public var doubleNodMode = false
+    /// When up and down have separate actions, an ambiguous lift must not
+    /// fall through to the downward action.
+    public var distinctNodDirections = false
     private var history: [Pose] = []
+    // A transient roll during a yaw reversal discards a possible nod, but
+    // only a committed tilt owns the movement and cancels a pending shake.
+    private var shakeHistory: [Pose] = []
     private var lastRawYaw: Double?
     private var cooldownUntil: TimeInterval = -.infinity
     /// After a gesture fires, nothing re-arms until the head settles, so one nod or
@@ -52,7 +63,7 @@ public struct GestureDetector: Sendable {
     private var awaitingStill = false
     private var stillSince: TimeInterval?
     private var rollBaseline: Double?
-    private var tiltCandidate: (gesture: HeadGesture, since: TimeInterval)?
+    private var tiltCandidate: (gesture: HeadGesture, since: TimeInterval, steady: MotionSample)?
     private var tiltLatched = false
     private var offNeutralSince: TimeInterval?
 
@@ -61,8 +72,6 @@ public struct GestureDetector: Sendable {
     static let reNeutralAfter: TimeInterval = 4
     /// A nod must come back at least this fraction of the way to where it started.
     static let nodReturnFraction = 0.65
-    /// Sideways motion allowed during a nod, relative to its depth (and vice versa for shakes).
-    static let crossAxisAllowance = 0.6
     /// Movements slower than this (deg/s at their fastest) are deliberate pointing, not gestures.
     static let minNodSpeed = 30.0
     static let minShakeSpeed = 80.0
@@ -91,8 +100,16 @@ public struct GestureDetector: Sendable {
         tiltLatched = false
     }
 
-    public mutating func reset() {
+    public mutating func resetPitchBaseline() {
+        pitchGuard = PitchGuard()
+    }
+
+    public mutating func reset(preservingHold: Bool = false) {
+        if !preservingHold || !pitchGuard.holding { pitchGuard = PitchGuard() }
+        suppressesRest = false
+        tiltActive = false
         history.removeAll()
+        shakeHistory.removeAll()
         lastRawYaw = nil
         cooldownUntil = -.infinity
         awaitingStill = false
@@ -106,6 +123,69 @@ public struct GestureDetector: Sendable {
         let rawYaw = AngleMath.degrees(sample.yaw)
         let pitch = AngleMath.degrees(sample.pitch)
         let roll = AngleMath.degrees(sample.roll)
+        let tilt = updateTilt(sample, rollDegrees: roll, enabled: enabled)
+        tiltActive = tiltCandidate != nil || tiltLatched || abs(relativeRoll(roll)) >= settings.tiltAngle * 0.8
+        let turning = lastRawYaw.flatMap { last in history.last.map {
+            abs(AngleMath.wrappedDeltaDegrees(rawYaw, last)) > 35 * max(0, t - $0.t)
+        }} ?? false
+        // Earbuds can report several degrees of pitch during a roll or yaw
+        // movement. Do not let that secondary axis take ownership of the tilt.
+        let sideways = history.last.map { last in
+            let yaw = last.yaw + AngleMath.wrappedDeltaDegrees(rawYaw, lastRawYaw ?? rawYaw)
+            return history.reversed().prefix { t - $0.t <= 0.4 }.contains {
+                abs(yaw - $0.yaw) > max(6, abs(pitch - $0.pitch))
+            }
+        } ?? false
+        let rolling = abs(relativeRoll(roll)) >= settings.tiltAngle * 0.55
+        let wasHeld = chinHeld
+        // Keep watching for a hold even while new gesture events are blocked.
+        // A second dip can start before the previous nod has fully settled.
+        if !chinHeld && (rolling || sideways) {
+            resetPitchBaseline()
+        } else {
+            pitchGuard.update(pitch: pitch, time: t, amplitude: settings.nodAmplitude)
+        }
+        if wasHeld && !chinHeld {
+            history.removeAll(keepingCapacity: true)
+            lastRawYaw = nil
+        }
+        suppressesRest = pitchGuard.moving || chinHeld || tiltActive || rolling || turning || awaitingStill || t < cooldownUntil
+
+        if enabled.contains(.shake), !awaitingStill, t >= cooldownUntil, !tiltLatched {
+            if let last = shakeHistory.last, t <= last.t || t - last.t > MotionDifferentiator.maxInterval {
+                shakeHistory.removeAll(keepingCapacity: true)
+            }
+            let yaw = shakeHistory.last.map { $0.yaw + AngleMath.wrappedDeltaDegrees(rawYaw, $0.yaw) } ?? rawYaw
+            shakeHistory.append(Pose(t: t, yaw: yaw, pitch: pitch))
+            shakeHistory.removeAll { t - $0.t > settings.shakeWindow }
+            if let shake = detectShake(now: t) { return fire(shake) }
+        } else {
+            shakeHistory.removeAll(keepingCapacity: true)
+        }
+
+        // Reserve the tilt for one action. Pitch never supplies a second
+        // click, even if the user dips while leaning to one side.
+        if tiltActive {
+            history.removeAll(keepingCapacity: true)
+            lastRawYaw = nil
+            if enabled.isEmpty {
+                tiltCandidate = nil
+                tiltLatched = true
+            } else if let tilt, !awaitingStill {
+                return fire(tilt)
+            }
+            return nil
+        }
+
+        // A hold-key shortcut owns this movement. Keep the roll readout live,
+        // but don't let a completed volume or zoom gesture click on release.
+        guard !enabled.isEmpty else {
+            history.removeAll(keepingCapacity: true)
+            lastRawYaw = nil
+            tiltCandidate = nil
+            stillSince = nil
+            return nil
+        }
 
         // Unwrap yaw so a turn across ±180° stays continuous; drop history after gaps.
         if let last = history.last, t - last.t > MotionDifferentiator.maxInterval || t <= last.t {
@@ -124,33 +204,41 @@ public struct GestureDetector: Sendable {
             history.removeAll { t - $0.t > Self.historySpan }
         }
 
-        let tilt = updateTilt(rollDegrees: roll, time: t, enabled: enabled)
-
-        if awaitingStill {
+        if awaitingStill || t < cooldownUntil {
             let speed = history.count >= 2 ? peakSpeedBetween(history[history.count - 2], history[history.count - 1]) : 0
             if speed < Self.settledSpeed {
                 stillSince = stillSince ?? t
-                if t - (stillSince ?? t) >= Self.settledFor {
+                if t - (stillSince ?? t) >= (doubleNodMode ? 0.06 : Self.settledFor) {
                     awaitingStill = false
-                    stillSince = nil
-                    // Start fresh from the settled pose.
-                    history = Array(history.suffix(1))
                 }
             } else {
+                awaitingStill = true
                 stillSince = nil
             }
+            // Keep one pose to measure the next sample's speed. A stroke made
+            // during cooldown must never be replayed when the timer expires.
+            history.removeFirst(history.count - 1)
             return nil
         }
 
-        guard t >= cooldownUntil else { return nil }
-        if enabled.contains(.nod), let e = detectNod(now: t) { return fire(e) }
-        if enabled.contains(.shake), let e = detectShake(now: t) { return fire(e) }
-        if let e = tilt { return fire(e) }
+        if !chinHeld, !rolling, !sideways, enabled.contains(.nod), let e = detectNod(now: t) { return fire(e) }
+
         return nil
     }
 
     private mutating func fire(_ event: GestureEvent) -> GestureEvent {
-        cooldownUntil = event.time + settings.cooldown
+        suppressesRest = true
+        shakeHistory.removeAll(keepingCapacity: true)
+        if !chinHeld {
+            resetPitchBaseline()
+            // Compare follow-through with the original rest angle. Using the
+            // peak of an upward flick would turn its return into a chin hold.
+            if event.gesture == .nod, let origin = history.last(where: { $0.t == event.startTime }) {
+                pitchGuard.update(pitch: origin.pitch, time: event.time, amplitude: settings.nodAmplitude)
+            }
+        }
+        let pairing = doubleNodMode && event.gesture == .nod && !event.isUpward
+        cooldownUntil = event.time + (pairing ? 0.12 : settings.cooldown)
         awaitingStill = true
         stillSince = nil
         tiltCandidate = nil
@@ -168,10 +256,22 @@ public struct GestureDetector: Sendable {
         guard history.count >= 3, let current = history.last else { return nil }
         let lastIndex = history.count - 1
 
-        // Try every start point in the window, oldest first (earliest start = best
-        // cursor-restore point).
-        for j in 0..<(lastIndex - 1) where now - history[j].t <= settings.nodWindow {
+        // Prefer the last pose before the stroke. The oldest matching pose can
+        // still be on the previous target when the user has just finished aiming.
+        for j in (0..<(lastIndex - 1)).reversed() {
             let start = history[j]
+            // A fast lift can come back into range on time but need another
+            // few samples to slow down. Only the settling check gets extra time.
+            let deadline = start.t + settings.nodWindow
+            guard now <= deadline + (distinctNodDirections ? 0.20 : 0) else { break }
+            // Do not pick a new origin halfway through the outward stroke.
+            // It would report a shallow nod before the real return has completed.
+            if j > 0 {
+                let previous = history[j - 1]
+                let incoming = start.pitch - previous.pitch
+                let outgoing = history[j + 1].pitch - start.pitch
+                if incoming * outgoing > 0 && abs(incoming) > (start.t - previous.t) * 18 { continue }
+            }
             var extreme = 0.0
             var maxUp = 0.0
             var maxDown = 0.0
@@ -185,17 +285,36 @@ public struct GestureDetector: Sendable {
             let depth = abs(extreme)
             guard depth >= settings.nodAmplitude, extremeIndex > j else { continue }
 
-            let remaining = abs(current.pitch - start.pitch)
-            guard remaining <= depth * (1 - Self.nodReturnFraction) else { continue }
+            let returnBand = depth * (1 - Self.nodReturnFraction)
+            guard abs(current.pitch - start.pitch) <= returnBand else { continue }
+            if now > deadline {
+                guard distinctNodDirections, extreme > 0, history[extremeIndex...].contains(where: {
+                    $0.t <= deadline && abs($0.pitch - start.pitch) <= returnBand
+                }) else { continue }
+            }
 
             let segment = history[j...lastIndex]
             let yawRange = (segment.map(\.yaw).max() ?? 0) - (segment.map(\.yaw).min() ?? 0)
-            guard yawRange <= max(depth * Self.crossAxisAllowance, 3) else { continue }
+            guard yawRange <= max(depth * 0.72, 3) else { continue }
             guard peakSpeed(segment, \.pitch) >= Self.minNodSpeed else { continue }
 
             let cleanUpward = extreme > 0
-                && maxUp >= max(settings.nodAmplitude * 1.25, 7.0)
+                && maxUp >= settings.upwardNodAmplitude
                 && abs(maxDown) <= maxUp * 0.35
+            if distinctNodDirections && extreme > 0 {
+                guard cleanUpward else { continue }
+                // A lift followed by lowering into a hold also crosses the
+                // return threshold. Require the descent to slow or reverse
+                // near the starting angle before committing a right-click.
+                let previous = history[lastIndex - 1]
+                guard previous.pitch - current.pitch <= Self.settledSpeed * (now - previous.t) else { continue }
+                // A deep flick can overshoot slightly. Below the normal band
+                // require a return toward center, never a stationary dip.
+                if current.pitch < start.pitch - 4 {
+                    guard current.pitch >= start.pitch - min(10, depth * 0.25),
+                          current.pitch - start.pitch - maxDown >= 1.0 else { continue }
+                }
+            }
             return GestureEvent(gesture: .nod, startTime: start.t, time: now, magnitude: depth, isUpward: cleanUpward)
         }
         return nil
@@ -204,7 +323,7 @@ public struct GestureDetector: Sendable {
     // MARK: Shake
 
     private func detectShake(now: TimeInterval) -> GestureEvent? {
-        let window = history.filter { now - $0.t <= settings.shakeWindow }
+        let window = shakeHistory
         guard window.count >= 4, let first = window.first else { return nil }
 
         var anchor = first.yaw
@@ -238,7 +357,10 @@ public struct GestureDetector: Sendable {
         guard swings >= Self.shakeSwings else { return nil }
 
         let pitchRange = (window.map(\.pitch).max() ?? 0) - (window.map(\.pitch).min() ?? 0)
-        guard pitchRange <= largest * Self.crossAxisAllowance else { return nil }
+        // The first sample over a reversal threshold underestimates a wide
+        // swing. Compare the two measured ranges over the same window.
+        let yawRange = (window.map(\.yaw).max() ?? 0) - (window.map(\.yaw).min() ?? 0)
+        guard pitchRange <= yawRange * 0.8 else { return nil }
         guard peakSpeed(window[...], \.yaw) >= Self.minShakeSpeed else { return nil }
 
         return GestureEvent(gesture: .shake, startTime: first.t, time: now, magnitude: largest)
@@ -258,7 +380,8 @@ public struct GestureDetector: Sendable {
 
     // MARK: Tilt
 
-    private mutating func updateTilt(rollDegrees: Double, time t: TimeInterval, enabled: Set<HeadGesture>) -> GestureEvent? {
+    private mutating func updateTilt(_ sample: MotionSample, rollDegrees: Double, enabled: Set<HeadGesture>) -> GestureEvent? {
+        let t = sample.timestamp
         guard let base = rollBaseline else {
             rollBaseline = rollDegrees
             return nil
@@ -274,8 +397,11 @@ public struct GestureDetector: Sendable {
             return nil
         }
 
+        // A long intentional tilt must not become a new baseline and fire
+        // the opposite action when the user straightens. Recover a stale
+        // startup pose only when the new angle is closer to upright.
         if let since = offNeutralSince {
-            if t - since > Self.reNeutralAfter {
+            if t - since > Self.reNeutralAfter && (!tiltLatched || abs(rollDegrees) < abs(base)) {
                 rollBaseline = rollDegrees
                 offNeutralSince = nil
                 tiltCandidate = nil
@@ -295,14 +421,36 @@ public struct GestureDetector: Sendable {
 
         let gesture: HeadGesture = (rel > 0) != settings.swapTiltDirection ? .tiltRight : .tiltLeft
         guard let candidate = tiltCandidate, candidate.gesture == gesture else {
-            tiltCandidate = (gesture, t)
+            tiltCandidate = (gesture, t, sample)
             return nil
         }
-        guard t - candidate.since >= settings.tiltHold else { return nil }
+        // A turn can carry the ear past the tilt angle. Look for a brief
+        // steady lean at the end, even when shake detection is turned off.
+        let rest = candidate.steady
+        let change = max(abs(AngleMath.wrappedDelta(sample.yaw, rest.yaw)),
+                         abs(AngleMath.wrappedDelta(sample.pitch, rest.pitch)),
+                         abs(AngleMath.wrappedDelta(sample.roll, rest.roll)))
+        if change > AngleMath.radians(5) {
+            tiltCandidate = (gesture, candidate.since, sample)
+            return nil
+        }
+        guard t - candidate.since >= settings.tiltHold,
+              t - rest.timestamp >= min(settings.tiltHold, 0.12) else { return nil }
+
+        // A rapid full-width sweep can carry roll beyond the tilt threshold.
+        // Wait for a steady lean before allowing it to skip a track.
+        let recent = shakeHistory.filter { t - $0.t <= settings.tiltHold }
+        if let low = recent.map(\.yaw).min(), let high = recent.map(\.yaw).max(),
+           high - low > max(2 * settings.shakeAmplitude, 1.5 * abs(rel)) {
+            tiltCandidate = (gesture, t, sample)
+            return nil
+        }
 
         tiltLatched = true
         tiltCandidate = nil
-        guard enabled.contains(gesture), t >= cooldownUntil else { return nil }
+        // A lean started during cooldown stays consumed until the user
+        // returns upright, even when the hold finishes after the deadline.
+        guard enabled.contains(gesture), candidate.since >= cooldownUntil else { return nil }
         return GestureEvent(gesture: gesture, startTime: candidate.since, time: t, magnitude: abs(rel))
     }
 }
@@ -312,8 +460,7 @@ public struct GestureDetector: Sendable {
 public struct DwellDetector: Sendable {
     public var settings: DwellSettings
 
-    private var anchor: Vec2?
-    private var anchorTime: TimeInterval = 0
+    private(set) var anchorTime: TimeInterval = 0
     private var armed = false
 
     /// Changes every time the pointer settles somewhere new, so the app can check
@@ -331,7 +478,24 @@ public struct DwellDetector: Sendable {
     /// Disarm until the cursor moves again (call after any click).
     public mutating func reset() {
         armed = false
-        anchor = nil
+        anchorPosition = nil
+    }
+
+    /// Restart a pending rest after motion. Do not arm a previously fired
+    /// or stationary target, and never count time spent in a gesture.
+    mutating func restartRest(at time: TimeInterval) {
+        anchorTime = time
+    }
+
+    mutating func retarget(_ position: Vec2, time: TimeInterval) {
+        anchorTime = time
+        anchorPosition = position
+        anchorID &+= 1
+        armed = true
+    }
+
+    public mutating func cancelRest() {
+        armed = false
     }
 
     public struct Update: Equatable, Sendable {
@@ -341,17 +505,12 @@ public struct DwellDetector: Sendable {
     }
 
     public mutating func update(position: Vec2, time: TimeInterval) -> Update {
-        guard let a = anchor else {
-            anchor = position
-            anchorTime = time
-            return Update(progress: nil, fired: false)
-        }
-        if position.distance(to: a) > settings.radius {
-            anchor = position
-            anchorTime = time
-            armed = true
-            anchorID &+= 1
+        guard let anchor = anchorPosition, position.distance(to: anchor) <= settings.radius else {
+            // The initial rest can be inspected, but only movement arms hover-click.
+            armed = anchorPosition != nil
             anchorPosition = position
+            anchorTime = time
+            anchorID &+= 1
             return Update(progress: nil, fired: false)
         }
         guard armed, settings.duration > 0 else { return Update(progress: nil, fired: false) }

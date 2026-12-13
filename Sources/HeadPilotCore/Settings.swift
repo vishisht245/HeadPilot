@@ -89,6 +89,8 @@ public struct PointerSettings: Codable, Equatable, Sendable {
 public struct GestureSettings: Codable, Equatable, Sendable {
     /// How far (degrees) the head must dip for a nod. Tuned per user by the guided tour.
     public var nodAmplitude: Double = 5.5
+    /// A separate right-click needs a clearer upward movement.
+    public var upwardNodAmplitude: Double { max(nodAmplitude * 1.25, 7) }
     /// Max time for a whole nod (down and back).
     public var nodWindow: Double = 0.8
     /// How far (degrees) each swing of a head shake must go.
@@ -176,6 +178,9 @@ public struct SmartAssistSettings: Codable, Equatable, Sendable {
     public var doubleClickHoldDuration: Double = 2.0
     /// Gently damp tiny micro-movements (< 14°/s) and clickable target approaches for fine aiming.
     public var precisionAim: Bool = true
+    public var adaptiveSmoothing = true
+    public var tremorCompensation = true
+    public var magneticTargets = true
     /// Pause pointer motion automatically while real typing occurs on the keyboard.
     public var pauseWhileTyping: Bool = true
 
@@ -188,6 +193,9 @@ public struct SmartAssistSettings: Codable, Equatable, Sendable {
         nodUpToRightClick = c.value(.nodUpToRightClick, default: d.nodUpToRightClick)
         holdStillDoubleClick = c.value(.holdStillDoubleClick, default: d.holdStillDoubleClick)
         doubleClickHoldDuration = c.value(.doubleClickHoldDuration, default: d.doubleClickHoldDuration)
+        adaptiveSmoothing = c.value(.adaptiveSmoothing, default: d.adaptiveSmoothing)
+        tremorCompensation = c.value(.tremorCompensation, default: d.tremorCompensation)
+        magneticTargets = c.value(.magneticTargets, default: d.magneticTargets)
         precisionAim = c.value(.precisionAim, default: d.precisionAim)
         pauseWhileTyping = c.value(.pauseWhileTyping, default: d.pauseWhileTyping)
     }
@@ -211,6 +219,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var dwell = DwellSettings()
     public var holdKeys = HoldKeySettings()
     public var smartAssist = SmartAssistSettings()
+    public var interaction = InteractionSettings()
     public var actions = ActionMap()
     /// Listen for headphone playback / touch presses as click triggers (claims Now Playing).
     /// Off by default so media skip/play-pause controls pass through to music apps.
@@ -239,6 +248,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         dwell = c.value(.dwell, default: d.dwell)
         holdKeys = c.value(.holdKeys, default: d.holdKeys)
         smartAssist = c.value(.smartAssist, default: d.smartAssist)
+        interaction = c.value(.interaction, default: d.interaction)
         actions = c.value(.actions, default: d.actions)
         stemControlsEnabled = c.value(.stemControlsEnabled, default: d.stemControlsEnabled)
         keepAudioRouteActive = c.value(.keepAudioRouteActive, default: d.keepAudioRouteActive)

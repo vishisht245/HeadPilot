@@ -56,7 +56,7 @@ public enum PointerAction: String, Codable, CaseIterable, Identifiable, Sendable
     case screenshot, screenshotSelection
     case playPause, nextTrack, previousTrack
     case volumeUp, volumeDown, mute
-    case zoomIn, zoomOut
+    case zoomIn, zoomOut, runShortcut
 
     public var id: String { rawValue }
 
@@ -85,6 +85,7 @@ public enum PointerAction: String, Codable, CaseIterable, Identifiable, Sendable
         case .volumeUp: "Volume up"
         case .volumeDown: "Volume down"
         case .mute: "Mute / unmute"
+        case .runShortcut: "Run macOS Shortcut"
         case .zoomIn: "Zoom in (⌘+)"
         case .zoomOut: "Zoom out (⌘-)"
         }
@@ -110,7 +111,7 @@ public enum PointerAction: String, Codable, CaseIterable, Identifiable, Sendable
     public static let groups: [(title: String, actions: [PointerAction])] = [
         ("", [.none]),
         ("Mouse", [.leftClick, .rightClick, .doubleClick, .middleClick, .toggleDrag]),
-        ("HeadPilot", [.toggleScrollMode, .toggleTracking, .recenter]),
+        ("HeadPilot", [.toggleScrollMode, .toggleTracking, .recenter, .runShortcut]),
         ("Media & Audio", [.playPause, .nextTrack, .previousTrack, .volumeUp, .volumeDown, .mute]),
         ("System & Navigation", [.missionControl, .appWindows, .previousSpace, .nextSpace, .back, .forward, .screenshot, .screenshotSelection, .zoomIn, .zoomOut]),
     ]

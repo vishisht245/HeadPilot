@@ -95,6 +95,7 @@ final class HotKeyManager {
                 nil, MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID
             )
             guard paramStatus == noErr else { return paramStatus }
+            guard hotKeyID.signature == HotKeyManager.signature else { return OSStatus(eventNotHandledErr) }
             let tokenValue = UInt(bitPattern: userData)
             let keyID = hotKeyID.id
             HotKeyManager.dispatch(token: tokenValue, id: keyID)
@@ -127,5 +128,6 @@ struct HotKey: Sendable {
     static let drag = HotKey(id: 4, keyCode: kVK_ANSI_D, display: "⌃⌥D", description: "Start / drop a drag")
     static let rightClick = HotKey(id: 5, keyCode: kVK_ANSI_R, display: "⌃⌥R", description: "Right-click at cursor")
 
-    static let all = [toggleTracking, scrollMode, recenter, drag, rightClick]
+    static let menu = HotKey(id: 6, keyCode: kVK_ANSI_M, display: "⌃⌥M", description: "Open / close the radial menu")
+    static let all = [toggleTracking, scrollMode, recenter, drag, rightClick, menu]
 }

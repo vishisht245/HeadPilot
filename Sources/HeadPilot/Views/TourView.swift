@@ -374,7 +374,7 @@ private struct WelcomeStep: View {
             Text("Your headphones.\nHands‑free Mac control.")
                 .font(.system(size: 36, weight: .bold))
                 .padding(.bottom, 12)
-            Text("Turn your head to steer the pointer. Rest or nod to click, hold 2s on files for 2× double-click, and glide through pages in Scroll Mode.")
+            Text("Turn your head to steer the pointer. Learn to click, open files and scroll through pages hands-free.")
                 .font(.system(size: 15))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -382,7 +382,7 @@ private struct WelcomeStep: View {
 
             VStack(alignment: .leading, spacing: 18) {
                 feature("cursorarrow.motionlines", "Steer across every display", "Velocity-based tracking works with Sony XM5/XM6, ULT WEAR, Pixel Buds, Android HID, and macOS Spatial headsets.")
-                feature("cursorarrow.click.2", "Smart single, 2× double & right clicks", "Rest ~0.8s to single-click, hold 2s over icons to arm 2× nod double-click, or flick your chin up (≥ 7°) to right-click.")
+                feature("cursorarrow.click.2", "Smart single, 2× double & right clicks", "Try the default gestures. Rest on a control to click, nod down when 2× appears to open a file, or flick your chin up to right-click.")
                 feature("arrow.up.and.down.circle", "Scroll Mode & Hold-Key shortcuts", "Use Continuous Slow scroll (⌃⌥S), tilt left/right for music tracks, or hold ⌘⇧, ⌥, ⌃, ⌘⌥ while moving your head.")
                 feature("lock", "Private & 100% local", "Motion sensors are processed in memory on this Mac — no camera, cloud, or analytics.")
             }
@@ -645,14 +645,14 @@ private final class TryItStepState: ObservableObject {
     @Published var hovering = false
     @Published var hoveringCard = false
     @Published var cardSelected = false
-    @Published var cardStatus: String = "Hover to select · Hold 2s + Nod for 2× · Chin Up to right‑click"
+    @Published var cardStatus: String?
     @Published var usedHover = false
     @Published var usedNodDown = false
     @Published var usedDoubleClick = false
     @Published var usedRightClick = false
 }
 
-/// Interactive practice playground: calibrate nod depth with "Click me" (1s hover or nod down),
+/// Interactive practice playground: calibrate nod depth with "Click me",
 /// plus try 2× double-click and chin-up right-click on the sample Finder-style card.
 private struct TryItStep: View {
     @EnvironmentObject private var controller: AppController
@@ -696,15 +696,15 @@ private struct TryItStep: View {
                         ))
                         .position(x: geo.size.width * spot.x, y: geo.size.height * spot.y)
 
-                    // Sample Finder-style item to practice 1s Hover select -> 2s hold 2× Nod & Chin-Up Right Click
+                    // Finder-style practice item for selection, opening and right-click.
                     HStack(spacing: 12) {
                         Image(systemName: ui.usedDoubleClick ? "folder.fill.badge.plus" : "folder.fill")
                             .font(.system(size: 24))
                             .foregroundStyle(ui.usedDoubleClick ? Color.green : Color.accentColor)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Practice Folder (2× & Right‑Click)")
+                            Text("Practice Folder")
                                 .font(.system(size: 13.5, weight: .semibold))
-                            Text(ui.cardStatus)
+                            Text(ui.cardStatus ?? folderHint)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -736,7 +736,9 @@ private struct TryItStep: View {
                                     ui.usedDoubleClick = true
                                 }
                             case (.left, _):
-                                ui.cardStatus = "Selected — hold 2s until 2× appears, then nod down!"
+                                ui.cardStatus = controller.settings.nodDoubleClickEnabled
+                                    ? "Selected. Stay here until 2× appears, then nod down."
+                                    : "Folder selected."
                                 withAnimation { ui.cardSelected = true }
                             default:
                                 break
@@ -748,12 +750,18 @@ private struct TryItStep: View {
             }
 
             HStack(spacing: 8) {
-                if controller.settings.dwell.enabled {
+                if controller.settings.hoverEnabled {
                     chip("Hover", symbol: "timer", used: ui.usedHover)
                 }
-                chip("Nod down", symbol: "arrow.down.circle", used: ui.usedNodDown)
-                chip("2× Hold+Nod", symbol: "cursorarrow.click.2", used: ui.usedDoubleClick)
-                chip("Nod up (Right)", symbol: "arrow.up.circle", used: ui.usedRightClick)
+                if controller.settings.actions[.nod] == .leftClick {
+                    chip("Nod down", symbol: "arrow.down.circle", used: ui.usedNodDown)
+                }
+                if controller.settings.nodDoubleClickEnabled {
+                    chip("2× Hold+Nod", symbol: "cursorarrow.click.2", used: ui.usedDoubleClick)
+                }
+                if controller.settings.nodRightClickEnabled {
+                    chip("Nod up (Right)", symbol: "arrow.up.circle", used: ui.usedRightClick)
+                }
                 Spacer()
                 if ui.hits >= goal {
                     SuccessBadge(text: "Done (\(goal)/\(goal))")
@@ -764,7 +772,7 @@ private struct TryItStep: View {
             .padding(.top, 12)
 
             HStack {
-                Toggle("Hover to single click (rest pointer)", isOn: $controller.settings.dwell.enabled)
+                Toggle("Hover action", isOn: $controller.settings.dwell.enabled)
                 Spacer()
                 Text("Speed").foregroundStyle(.secondary)
                 Slider(value: $controller.settings.pointer.sensitivity, in: 0.2...4).frame(width: 150)
@@ -789,11 +797,27 @@ private struct TryItStep: View {
         }
     }
 
+    private var folderHint: String {
+        let settings = controller.settings
+        guard settings.nodDoubleClickEnabled else { return "Click here to select the folder." }
+        let time = String(format: "%.1fs", settings.effectiveDoubleClickHoldDuration)
+        return "Hold for \(time) total. When 2× appears, nod down to open."
+    }
+
     private var subtitle: String {
-        if controller.settings.dwell.enabled {
-            return "Rest ~0.8s on 'Click me' (or nod down) 3 times. Try holding 2s on the Practice Folder for 2× double-click, or flick chin up (≥ 7°) for Right-Click."
+        let settings = controller.settings
+        var instructions = "Click the moving button 3 times."
+        if settings.actions[.nod] == .leftClick {
+            instructions += " Nod down to click."
         }
-        return "Point at 'Click me' and nod down 3 times. You can also test Hold 2s → 2× double-click and Nod Up right-click on the folder below."
+        if settings.hoverEnabled && settings.actions[.dwell] == .leftClick {
+            let time = String(format: "%.1fs", settings.dwell.duration)
+            instructions += " Resting for \(time) also clicks."
+        }
+        if settings.nodRightClickEnabled {
+            instructions += " Flick your chin up to right-click the folder."
+        }
+        return instructions
     }
 
     private func chip(_ title: String, symbol: String, used: Bool) -> some View {
@@ -865,17 +889,17 @@ private struct DoneStep: View {
 
     private var highlights: [(title: String, detail: String, symbol: String)] {
         var out: [(String, String, String)] = []
-        if controller.settings.dwell.enabled {
-            out.append(("Left click (Single)", String(format: "Rest ~%.1fs on controls & icons", controller.settings.dwell.duration), "timer"))
+        if controller.settings.hoverEnabled {
+            out.append((controller.settings.actions[.dwell].displayName + " (Hover)", String(format: "Rest %.1fs on controls & icons", controller.settings.dwell.duration), "timer"))
         }
         if controller.settings.actions[.nod] == .leftClick {
             out.append(("Left click (Nod)", "Nod downward at any target", "cursorarrow.click"))
         }
-        if controller.settings.smartAssist.holdStillDoubleClick && controller.settings.actions[.nod] == .leftClick {
-            out.append(("2× Double‑click", String(format: "Hold %.1fs on items, then nod down", controller.settings.smartAssist.doubleClickHoldDuration), "cursorarrow.click.2"))
+        if controller.settings.nodDoubleClickEnabled {
+            out.append(("2× Double‑click", String(format: "Hold %.1fs on items, then nod down", controller.settings.effectiveDoubleClickHoldDuration), "cursorarrow.click.2"))
         }
-        if controller.settings.smartAssist.nodUpToRightClick {
-            out.append(("Right click", "Crisp chin flick up (≥ 7°) or ⌃⌥R", "contextualmenu.and.cursorarrow"))
+        if controller.settings.nodRightClickEnabled {
+            out.append(("Right click", "Flick your chin up or press ⌃⌥R", "contextualmenu.and.cursorarrow"))
         }
         out.append(("Scroll Mode (\(HotKey.scrollMode.display))", "Continuous slow or direct head scroll", "arrow.up.and.down.circle"))
         if controller.settings.actions[.tiltRight] == .nextTrack {

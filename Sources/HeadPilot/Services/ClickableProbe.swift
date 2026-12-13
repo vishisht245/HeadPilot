@@ -1,17 +1,11 @@
 import AppKit
 import ApplicationServices
+import HeadPilotCore
 
 /// Classifies the UI element under the pointer so hover-click never clicks plain text
 /// and 2x double-click only arms on items that benefit from opening/double-clicking.
 enum ClickableProbe {
-    enum TargetKind: Equatable, Sendable {
-        case notClickable
-        case singleActionControl   // buttons, links, tabs, Dock icons (single-click only)
-        case doubleClickTarget     // Finder items, rows/cells, compact groups (1x hover select + 2x nod open)
-
-        var isClickable: Bool { self != .notClickable }
-        var supportsDoubleClick: Bool { self == .doubleClickTarget }
-    }
+    typealias TargetKind = HoverTarget
 
     private static let queue = DispatchQueue(label: "HeadPilot.ClickableProbe", qos: .userInitiated)
 
@@ -39,6 +33,10 @@ enum ClickableProbe {
 
     /// Asynchronously classifies the element under the point (completes on main).
     @MainActor static func inspect(_ point: CGPoint, completion: @escaping @MainActor @Sendable (TargetKind) -> Void) {
+        inspectTarget(point) { kind, _ in completion(kind) }
+    }
+
+    @MainActor static func inspectTarget(_ point: CGPoint, completion: @escaping @MainActor @Sendable (TargetKind, MagneticTarget?) -> Void) {
         // Do not AX-hit-test our own SwiftUI windows from the worker queue. The
         // query itself can enter SwiftUI/AppKit off-main and hang the UI before
         // accessibilityVerdict's PID check ever runs.
@@ -52,24 +50,26 @@ enum ClickableProbe {
                 kind = .notClickable
             }
             DispatchQueue.main.async {
-                Task { @MainActor in completion(kind) }
+                Task { @MainActor in completion(kind, nil) }
             }
             return
         }
         queue.async {
-            let verdict = accessibilityVerdict(at: point)
+            var target: MagneticTarget?
+            let verdict = accessibilityVerdict(at: point, magnet: &target)
+            let magnet = target
             Task { @MainActor in
                 if let verdict {
-                    completion(verdict)
+                    completion(verdict, magnet)
                 } else {
-                    completion(cursorLooksClickable() ? .singleActionControl : .notClickable)
+                    completion(cursorLooksClickable() ? .singleActionControl : .notClickable, nil)
                 }
             }
         }
     }
 
     /// Classifies target when Accessibility knows; nil when it can't tell (or it's our own app).
-    private static func accessibilityVerdict(at point: CGPoint) -> TargetKind? {
+    private static func accessibilityVerdict(at point: CGPoint, magnet: inout MagneticTarget?) -> TargetKind? {
         let systemWide = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(systemWide, 0.15)
 
@@ -85,6 +85,9 @@ enum ClickableProbe {
         for depth in 0..<4 {
             let role = string(element, kAXRoleAttribute) ?? ""
             if boundaryRoles.contains(role) { break }
+            if ["AXButton", "AXCheckBox", "AXLink", "AXRadioButton", "AXTab", "AXTabButton", "AXDockItem", "AXIcon"].contains(role) {
+                magnet = magneticTarget(element)
+            }
             if singleActionRoles.contains(role) { return .singleActionControl }
             if (role == "AXRow" || role == "AXOutlineRow"), isRowSized(element) { return .doubleClickTarget }
             if doubleClickRoles.contains(role), isCompact(element) { return .doubleClickTarget }
@@ -119,6 +122,16 @@ enum ClickableProbe {
     private static func isRowSized(_ element: AXUIElement) -> Bool {
         guard let size = elementSize(element) else { return false }
         return size.width > 0 && size.width <= 2400 && size.height > 0 && size.height <= 120
+    }
+
+    private static func magneticTarget(_ element: AXUIElement) -> MagneticTarget? {
+        var value: CFTypeRef?
+        var origin = CGPoint.zero
+        guard let size = elementSize(element),
+              AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cgPoint, &origin) else { return nil }
+        return MagneticTarget(origin: Vec2(origin.x, origin.y), size: Vec2(size.width, size.height))
     }
 
     private static func elementSize(_ element: AXUIElement) -> CGSize? {

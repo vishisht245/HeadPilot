@@ -110,6 +110,16 @@ public struct CursorHistory: Sendable {
         return best
     }
 
+    /// A nod's timestamp already identifies the pose before the stroke. Stepping
+    /// back another packet can undo a small adjustment made just before nodding.
+    /// Other gestures still use the existing lead time for their movement.
+    public func gesturePosition(for gesture: HeadGesture, startingAt start: TimeInterval, stabilize: Bool) -> Vec2? {
+        if gesture == .nod {
+            return stabilize ? settledPosition(before: start) : position(at: start)
+        }
+        return stabilize ? settledPosition(before: start - 0.04) : position(at: start - 0.06)
+    }
+
     /// Best pre-impulse anchor near `time` so sharp gesture onset never drags the click target.
     public func settledPosition(before time: TimeInterval, lookback: TimeInterval = 0.28) -> Vec2? {
         guard !buffer.isEmpty else { return nil }

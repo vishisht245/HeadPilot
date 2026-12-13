@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>HeadPilot · Gesture guide</title>
+<style>
+:root{--paper:#f7f7ef;--ink:#133c39;--muted:#526b66;--line:#d5dfd7;--mint:#dff0e6;--white:#fffefa;--teal:#056856;--orange:#fa935d;--deep:#103e3b;--pop:#bfefaa}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main,header,footer{width:min(1120px,91%);margin:auto}
+header,footer,.row,.brand,.tags,.switch,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:760;font-size:20px;letter-spacing:-.8px}.brand svg{color:var(--paper);background:var(--ink);border-radius:11px;padding:6px}
+header span{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:none;font-size:14px;font-weight:600;border-radius:24px;padding:9px 16px;line-height:1.35}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+:focus-visible{outline:3px solid #e1874a;outline-offset:4px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.06;letter-spacing:-.045em}
+h1{font-size:clamp(44px,6.2vw,76px);font-weight:720;margin:40px 0 12px}
+h2{font-size:clamp(27px,3.8vw,42px);font-weight:680}
+.intro{color:var(--muted);font-size:clamp(16px,1.7vw,19px);margin-bottom:28px}
+.eyebrow,.tag,.number{font:600 11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase}
+.demo{background:var(--deep);border-radius:28px;color:#f8fff7;display:grid;grid-template-columns:44% 56%;overflow:hidden;isolation:isolate}
+.stage{display:grid;place-items:center;position:relative;min-height:326px;background:radial-gradient(circle,#407663 0,transparent 71%),radial-gradient(#a8d3c624 .9px,transparent 1px) 0 0/17px 17px}
+.stage svg{width:100%;max-width:416px;display:block}.demoText{align-self:center;padding:36px 42px 36px 24px}
+.switch{gap:6px;margin-bottom:32px}.switch button{color:#e5f5eb;border-color:#65827a;padding:9px 14px}
+.switch button[aria-pressed=true],.switch button:hover{background:var(--pop);border-color:var(--pop);color:#123f33}
+.demoText .eyebrow{color:var(--pop)}.demo h2{margin:10px 0 13px}.demo p{color:#d7e7de;max-width:470px;min-height:74px}
+.actions{margin-top:18px}.actions button{color:var(--deep);background:#eef8ec;border-color:transparent;display:flex;gap:8px;align-items:center}.actions button:hover{background:var(--pop)}
+.track{height:3px;flex:1;background:#ffffff30;border-radius:6px;overflow:hidden}.bar{height:100%;background:var(--orange);transform-origin:left;transform:scaleX(0)}
+#time{font:13px ui-monospace,monospace;color:#d7e7de}
+#head{transform-origin:189px 221px}#arrowUp{display:none}
+#hint{color:var(--ink);margin:14px 0 52px;background:var(--mint);border-radius:17px;display:flex;align-items:center;gap:16px;padding:18px 24px;font-size:15px}
+#hint svg{flex-shrink:0}kbd{background:var(--white);border:1px solid var(--line);box-shadow:0 2px 0 var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap;font:600 14px/1.6 -apple-system,sans-serif}
+.search{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--white);border-radius:30px;padding:10px 16px;min-width:240px}
+.search input{width:100%;border:0;background:none;font-size:15px;outline:none}.search:focus-within{outline:2px solid var(--teal)}
+.tags{gap:7px;margin:22px 0 16px}.tags button{font-size:13px}
+#count{color:var(--muted);font-size:14px;margin-bottom:22px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article{padding:22px;border-radius:18px;border:1px solid var(--line);background:var(--white);display:flex;flex-direction:column}
+article .row{margin-bottom:18px}.number{color:var(--muted)}.tag{display:inline-block;padding:5px 9px;background:var(--mint);border-radius:6px;color:var(--teal);letter-spacing:.05em}
+.tag.alt{background:#ffeddc;color:#874219}
+article h3{font-size:23px;font-weight:680;line-height:1.18;letter-spacing:-.03em}
+article strong{color:var(--teal);margin:6px 0 10px;font-size:15px}
+article p{color:var(--muted);font-size:15px}article small{font-size:13px;display:block;border-top:1px solid var(--line);padding-top:12px;margin-top:auto;line-height:1.5}
+article .body{padding-bottom:20px;flex:1}
+#rules{margin:55px 0 32px;display:grid;grid-template-columns:1fr 2fr;gap:38px}
+details{border-top:1px solid var(--line);padding:17px 0}
+summary{cursor:pointer;font-weight:650}details p{color:var(--muted);padding:10px 12px 0 0}
+footer{font-size:14px;padding:20px 0 32px;border-top:1px solid var(--line);color:var(--muted)}
+a{color:inherit;text-underline-offset:3px}#empty{text-align:center;padding:40px 0}
+@media(prefers-color-scheme:dark){:root{--paper:#102321;--ink:#e4f4e7;--muted:#b6cbc2;--white:#18302d;--line:#35524d;--mint:#214439;--teal:#a7e5bd}.tag.alt{background:#533a29;color:#ffbd97}}
+@media(max-width:920px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.demo{grid-template-columns:40% 60%}.demoText{padding:28px 24px 28px 12px}.switch button{padding:8px 12px}.stage{min-height:0}}
+@media(max-width:700px){.demo,#grid,#rules{grid-template-columns:1fr}.stage svg{max-width:285px}.demoText{padding:0 22px 26px}.switch{margin:0 0 24px;gap:5px}.switch button{font-size:13px;padding:8px 10px}.demo p{min-height:0}.search{width:100%}header span{display:none}h1{margin-top:26px}#hint{padding:16px;font-size:14px;margin-bottom:38px}#rules{gap:20px}.brand{gap:7px}.tags button{padding:8px 12px}}
+@media print{*{box-shadow:none!important;color:#111!important;background:#fff!important}header button,.demo,.tags,.search,#count,#rules,footer,#empty{display:none!important}h1{font-size:32px}h2{font-size:24px}#grid{grid-template-columns:1fr 1fr}article{break-inside:avoid;padding:12px}article h3{font-size:18px}article p,article small{font-size:12px}#hint{margin:10px 0}article .row{margin:0}}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="brand"><svg width="35" height="35" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 17v-3a11 11 0 0122 0v3M7 13v10c-5 0-5-10 0-10zm14 0v10c5 0 5-10 0-10z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M11 11l8 7-4 1-2 4z" fill="currentColor"/></svg>HeadPilot <span> / &nbsp; Field guide</span></div>
+<button id="print">Print guide</button>
+</header>
+<main>
+<h1>Gesture guide</h1>
+<p class="intro">Learn the movement, see the result, and check what happens when gestures look alike.</p>
+<section class="demo" aria-label="Illustrated movement player">
+<div class="stage">
+<svg viewBox="0 0 400 334" aria-hidden="true">
+<defs>
+<linearGradient id="skin" x2=".4" y2="1"><stop stop-color="#ffc591"/><stop offset="1" stop-color="#ef9162"/></linearGradient>
+<linearGradient id="cup" x2=".9" y2="1"><stop stop-color="#fffced"/><stop offset="1" stop-color="#c4d7c9"/></linearGradient>
+<clipPath id="frame"><circle cx="200" cy="167" r="135"/></clipPath>
+</defs>
+<g fill="none" stroke="#a5dcbe"><circle cx="200" cy="167" r="147" opacity=".3" stroke-dasharray="2 6"/><circle cx="200" cy="167" r="135" opacity=".5"/><path d="M39 167h322M200 14v308" opacity=".25" stroke-dasharray="4 7"/></g>
+<g clip-path="url(#frame)">
+<path d="M158 181q7 58-18 68l-35 17 77 40 59-35q-27-15-26-54z" fill="#d57b51" stroke="#102f30" stroke-width="3"/>
+<path d="M59 337q8-55 43-70l39-21q29 32 82 7l63 32 25 58" fill="#baf0b2" stroke="#103633" stroke-width="3"/>
+<path d="M136 251q40 41 94 8M112 280l-16 19m120-33 14 42" fill="none" stroke="#76ad86" stroke-width="3"/>
+<g id="head">
+<path d="M136 170q-22-66 44-86 62-19 85 37l-1 32 15 21q3 6-12 9l-3 14-5 19q-4 15-22 12l-40-8q-40-7-61-50Z" fill="url(#skin)" stroke="#112e2d" stroke-width="3.5"/>
+<path d="M168 215q-34-4-46-38-19-52 12-84 24-31 77-25 44 4 62 36-12 9-27 8-12 0-23 10l-7 40-20 11-12 25Z" fill="#142e31" stroke="#0d2528" stroke-width="3"/>
+<path d="M143 105q16-24 48-24m-57 60q-4-13 2-21m78-37q17 1 30 12" stroke="#41615e" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M239 143q8-5 16-1m-12 13q5 3 10 0m1 39 10 1" fill="none" stroke="#112e2d" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="235" cy="175" rx="12" ry="6" fill="#e26d48" opacity=".52"/>
+<path d="M178 165q-22-75 36-97l12 5q-50 24-32 90" fill="url(#cup)" stroke="#102d2f" stroke-width="3"/>
+<g transform="rotate(-13 182 167)">
+<rect x="151" y="129" width="62" height="86" rx="29" fill="#193d3a" stroke="#0e2726" stroke-width="3"/>
+<rect x="144" y="132" width="58" height="78" rx="26" fill="url(#cup)" stroke="#0e2726" stroke-width="3"/>
+<rect x="151" y="140" width="41" height="61" rx="19" fill="#edf3df" stroke="#afc8b7" stroke-width="1.6"/>
+<path d="M165 177v-13m6 17v-22m6 16v-10" stroke="#216052" stroke-width="3" stroke-linecap="round"/>
+</g></g></g>
+<g fill="none" stroke="#ffa572" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path id="arrowDown" d="M308 125q16 47-6 89m-8-24 6 27 25-9"/>
+<path id="arrowUp" d="M306 210q22-41 4-88m-10 22 9-25 24 10"/>
+</g>
+</svg>
+</div>
+<div class="demoText">
+<div class="switch" role="group" aria-label="Choose a movement">
+<button aria-pressed="true">Quick nod</button><button aria-pressed="false">Chin hold</button><button aria-pressed="false">Chin up</button>
+</div>
+<div aria-live="polite"><div class="eyebrow" id="motion">Dip &amp; return</div>
+<h2 id="result">One left click</h2>
+<p id="explain">Dip your chin briefly, then come straight back. The click lands where you aimed before the nod. If the 2× badge is showing, the same nod opens the item.</p></div>
+<div class="actions"><button id="play">▶ &nbsp;Play motion</button><div class="track"><div class="bar"></div></div><span id="time">0.0 s</span></div>
+</div>
+</section>
+<div id="hint"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="16" height="12" rx="3"/><path d="M8 11V8a5 5 0 0110 0v3m-5 4v4"/></svg><div><b>Drag stays on the shortcut.</b> Press <kbd>⌃⌥D</kbd> to pick up, move your head to steer, then press <kbd>⌃⌥D</kbd> again to drop. A chin hold never starts a drag.</div></div>
+<section>
+<div class="row"><h2>All controls</h2><label class="search"><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input type="search" id="search" aria-label="Search controls" placeholder="Find a control…"></label></div>
+<nav class="tags" aria-label="Filter controls"></nav>
+<p id="count" aria-live="polite"></p>
+<div id="grid"></div>
+<div id="empty" hidden>No controls match. <button id="clear">Clear filters</button></div>
+</section>
+<section id="rules">
+<h2>When actions meet</h2>
+<div>
+<details open><summary>What if a hover is nearly finished?</summary><p>A dip interrupts the pending hover. A steady hold at the bottom of a dip for about 0.16 s cancels any armed 2× action. A deep nod can still click if it keeps moving back up. Come back to your neutral posture and settle for 0.2 seconds. Move to a fresh spot to start a hover. If your posture has changed, face the screen and use ⌃⌥C to set a new neutral position.</p></details>
+<details><summary>How soon can I nod again?</summary><p>Let your head settle and wait half a second after a click before starting another nod. HeadPilot discards nods that start during that pause. A chin hold still blocks clicks. For two quick nods on the same target, enable Double nod in Smart Controls.</p></details>
+<details><summary>Can a tilt skip a track and go back at once?</summary><p>No. Browse assigns Back and Forward to the two tilts. Media assigns previous and next track. Only the front app’s profile applies. Choose Standard to remove its override.</p></details>
+<details><summary>Which controls change with a profile?</summary><p>In Smart Controls, add an open app and choose a preset. Precision slows movement and turns off magnets. Reading blocks hover and 2×. Focus slows movement and blocks both rest actions. Browse and Media change tilt bindings. Each profile has one radial menu.</p></details>
+<details><summary>What if gestures stop working?</summary><p>Check the menu bar for Drop ⌃⌥D. Finish the drag before using a nod. In pointer mode, open Smart Controls and choose Test gestures safely. The prompts show how far to nod down or lift up with your current settings. If that feels uncomfortable, lower Nod size needed in Clicks &amp; Gestures. Practice actions stay inside the test.</p></details>
+<details><summary>How do I tune slow aiming?</summary><p>Open Pointer to adjust smoothing, tremor compensation and magnetic targets. Small confirmed controls can guide your motion as you approach their center. Smart Controls shows sample rate, timing variation and gaps. Use the 30-second calibration there to preview speed, smoothing, dead zone and nod size. Finish with a keyboard or mouse.</p></details>
+<details><summary>How do I change an action?</summary><p>Clicks &amp; Gestures lets you reassign nod, shake, either tilt, hover and each headphone command. To run a macOS Shortcut, enter its exact name in Smart Controls and assign Run macOS Shortcut to your chosen gesture. Only use shortcuts you trust.</p></details>
+</div></section>
+</main>
+<footer><span>HeadPilot · Offline reference · Illustrations only</span><a href="#top">Back to top ↑</a></footer>
+<script>
+const find = selector => document.querySelector(selector)
+const demos = [
+  ['Dip & return','One left click',find('#explain').textContent,0.44],
+  ['Dip · stay · return','No click','Lower your chin and hold. A sustained dip cancels hover and the 2× badge. Returning to neutral does nothing. Settle before you make a fresh nod.',1.35],
+  ['Lift & return','One right click','Flick your chin clearly upward and back, starting from neutral. Aim for at least 7° or 1.25 times your nod size, whichever is larger.',0.44]
+]
+const switches = [...document.querySelectorAll('.switch button')]
+let current = 0, frame
+function play(index, animate = true) {
+  cancelAnimationFrame(frame)
+  current = index
+  switches.forEach((button,i) => button.setAttribute('aria-pressed',String(i === index)))
+  const [name,title,explanation,duration] = demos[index]
+  find('#motion').textContent = name
+  find('#result').textContent = title
+  find('#explain').textContent = explanation
+  find('#arrowDown').style.display = index === 2 ? 'none' : 'block'
+  find('#arrowUp').style.display = index === 2 ? 'block' : 'none'
+  const start = performance.now()
+  function draw(t) {
+    const progress = animate ? Math.min(1,Math.max(0,(t-start)/(duration*1650))) : 0
+    const ramp = index === 1 ? 0.18 : 0.5
+    const pose = animate ? (1-Math.cos(Math.PI*Math.min(progress,1-progress,ramp)/ramp))/2 : 0.6
+    find('#head').style.transform = 'rotate(' + pose * (index === 2 ? -17 : 19) + 'deg)'
+    find('.bar').style.transform = 'scaleX(' + progress + ')'
+    find('#time').textContent = (duration*progress).toFixed(2) + ' s'
+    if (animate && progress < 1) frame = requestAnimationFrame(draw)
+    if (animate && progress === 1) find('#play').textContent = '↻  Replay'
+  }
+  draw(start)
+}
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+switches.forEach((button,i) => button.onclick = () => play(i,!reduced.matches))
+find('#play').onclick = () => play(current)
+play(0,false)
+
+const items = [
+ ['Point & click','Turn or look','Move the pointer','Turn left or right to move horizontally. Look up or down to move vertically. Slow down near your target.','You can invert either axis in Pointer.'],
+ ['Point & click','Quick nod down','Left click','Dip and come back in one smooth movement within 0.8 s. Start near neutral and keep your head level.','Default size 5.5°. Your calibrated setting may differ.'],
+ ['Point & click','Hold chin down','Block clicks','Hold your chin lowered. Come back to neutral, then settle for 0.2 s. There is no click on release.','Hover and the 2× badge clear during the hold.'],
+ ['Point & click','Flick chin up','Right click','Lift and return within 0.8 s. Start upward without dipping first.','At least 7° and 1.25× your nod size. Nod must be set to Left click.'],
+ ['Point & click','Rest on a control','Hover click','Move onto a button or link and rest for 0.8 s. The progress ring fills once. Move away to rearm.','Smart hover checks the target. Default rest radius is 16 points.'],
+ ['Point & click','Wait for 2×, then nod','Double-click','Rest on an eligible file, icon or row for 2 s total. Nod down once when the badge appears.','A hover may select first. Holding your chin down cancels the badge.'],
+ ['Point & click','Nod twice','Double-click','Make two short dips at the same spot. Settle briefly between them. The second nod must finish within 0.58 s of the first.','Turn on Double nod in Smart Controls. It replaces the 2× badge and delays single clicks.',true],
+ ['Head controls','Shake your head','Pause or resume','Turn side to side for four distinct swings within 1.4 s. Keep your chin level.','Default swing size is 12°. A normal glance should stay below the count.'],
+ ['Head controls','Tilt left','Previous track','Lean your left ear toward your shoulder by 22° and hold for 0.3 s. Return upright to rearm.','In Browse this becomes Back. Turning your nose left moves the pointer.'],
+ ['Head controls','Tilt right','Next track','Lean your right ear toward your shoulder by 22° and hold for 0.3 s. Return upright to rearm.','In Browse this becomes Forward. You can swap sides in Clicks & Gestures.'],
+ ['Head controls','Look down or up','Scroll vertically','Press ⌃⌥S. In Continuous slow, look more than 5° down or up and hold. Return to your starting angle to stop.','In Move with head, scroll only while moving. Nods and hover stay off in scroll mode.'],
+ ['Head controls','Turn left or right','Scroll horizontally','In Continuous slow scroll mode, turn beyond 14° and hold. Come back to center to stop.','Press ⌃⌥S to leave scroll mode.'],
+ ['Head controls','Top or bottom edge','Reading scroll','Enable Reading mode and edge scrolling. Rest inside the top or bottom 14 points for 0.65 s. Steer away to stop.','Reading mode also blocks hover click and 2×.',true],
+ ['Head controls','Rest for 3 seconds','Open radial menu','Enable the rest menu, move to a fresh spot and hold the pointer still.','Replaces hover and the 2× badge. The menu shortcut works independently.',true],
+ ['Head controls','Look left, up or right','Choose menu action','Open with ⌃⌥M. Move at least 6° in one direction and hold for 0.45 s. The center ring shows progress.','Standard offers Mission Control, Scroll and Recenter. The front app’s profile sets the choices.'],
+ ['Head controls','Look down in menu','Cancel menu','Lower your chin by 5°, press ⌃⌥M again or let the menu close after 8 s.','Head clicks are suspended while the menu is open.'],
+ ['Head controls','Rest for 45 seconds','Idle pause','Turn on Rest in Smart Controls. Stay within 1.5° of your resting pose. Move more than 3° to wake.','After waking, settle before your next gesture.',true],
+ ['Hold keys','⌥ + look up / down','Volume up / down','Hold Option, then look up to raise volume or down to lower it. Release the key before returning.','About 7.5° per step. This movement cannot also be a nod.'],
+ ['Hold keys','⌘⇧ + turn','Skip tracks','Hold Command and Shift. Turn right for next track or left for previous.','About 14° per step. Use the exact keys together.'],
+ ['Hold keys','⌃ + turn','Switch Spaces','Hold Control, then turn left or right to move between desktops.','About 16° per step. Release before returning to center.'],
+ ['Hold keys','⌘⌥ + look up / down','Zoom in / out','Hold Command and Option. Look up to zoom in or down to zoom out.','About 8° per step. The active app must support zoom.'],
+ ['Hold keys','⇧ + steer','Precision mode','Hold Shift to move at 35% speed for small adjustments. Release to restore normal speed.','Enable modifier tools in Smart Controls. Automatic clicks pause while held.',true],
+ ['Hold keys','⌃⇧ + reposition','Freeze the pointer','Hold Control and Shift together. Return your head to a comfortable position, then release.','Enable modifier tools in Smart Controls. You can use this during a drag.',true],
+ ['Shortcuts','⌃⌥D','Start or drop drag','Aim at the item. Press Control, Option and D, move to the destination and press the same keys again.','Hover and nods cannot drop the item. Pausing or losing tracking releases the mouse button.'],
+ ['Shortcuts','⌃⌥T','Pause or resume','Press Control, Option and T to toggle head tracking.','A reliable alternative to shaking your head.'],
+ ['Shortcuts','⌃⌥S','Switch scroll mode','Press Control, Option and S to enter or leave scroll mode.','Switching modes releases an active drag.'],
+ ['Shortcuts','⌃⌥C','Recenter','Face the middle of the display and press Control, Option and C.','Centers the pointer and resets your neutral posture.'],
+ ['Shortcuts','⌃⌥R','Right click','Press Control, Option and R over a target to open its context menu.','Available while tracking is on and no drag is active.'],
+ ['Shortcuts','⌃⌥M','Open or close radial menu','Press Control, Option and M in pointer mode. Choose by turning left, looking up or turning right.','Browse offers Back, Scroll and Forward. Media offers previous, playback and next. Other presets offer zoom and scroll.'],
+ ['Headphones','Single press','Left click','Use the headphone command that normally plays or pauses music.','Enable headphone interception in Clicks & Gestures. It claims Now Playing.',true],
+ ['Headphones','Double press','Right click','Use the headphone command that normally skips to the next track.','Requires headphone interception. The hardware decides which press sends this command.',true],
+ ['Headphones','Triple press','Toggle scroll mode','Use the headphone command that normally returns to the previous track.','Requires headphone interception. Leave it off for normal media controls.',true]
+]
+const categories = ['All',...new Set(items.map(row=>row[0])),'Optional']
+let category = 'All'
+const nav = find('.tags'), search = find('#search'), grid = find('#grid')
+function element(tag,text,style) {
+  const el = document.createElement(tag)
+  el.textContent = text
+  if (style) el.className = style
+  return el
+}
+for (const c of categories) {
+  const btn = element('button',c)
+  btn.onclick = () => {category=c;render()}
+  nav.append(btn)
+}
+function render(all=false) {
+  for (const b of nav.children) b.setAttribute('aria-pressed',String(category === b.textContent))
+  const term = search.value.toLowerCase().trim()
+  grid.replaceChildren()
+  items.forEach(([group,name,action,how,guard,optional],i) => {
+    if (!all && category !== 'All' && category !== group && !(category==='Optional' && optional)) return
+    if (!all && ![group,name,action,how,guard].join(' ').toLowerCase().includes(term)) return
+    const card = document.createElement('article')
+    const row = element('div','','row')
+    row.append(element('span',optional?'Optional':group,optional?'tag alt':'tag'),element('span',String(i+1).padStart(2,'0'),'number'))
+    card.append(row,element('h3',name),element('strong',action),element('p',how,'body'),element('small',guard))
+    grid.append(card)
+  })
+  find('#count').textContent = grid.children.length + ' of ' + items.length + ' controls · Default bindings and optional modes. Your saved settings take precedence.'
+  find('#empty').hidden = !!grid.children.length
+}
+search.oninput = () => render()
+find('#clear').onclick = () => { category='All';search.value='';render();search.focus() }
+find('#print').onclick = () => window.print()
+window.onbeforeprint = () => render(true)
+window.onafterprint = () => render()
+render()
+</script>
+</body>
+</html>

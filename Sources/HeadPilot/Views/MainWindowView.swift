@@ -2,7 +2,7 @@ import SwiftUI
 import HeadPilotCore
 
 enum Pane: String, CaseIterable, Identifiable {
-    case setup, devices, pointer, gestures, shortcuts
+    case setup, devices, pointer, gestures, smart, shortcuts
 
     var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .devices: "Headphones"
         case .pointer: "Pointer"
         case .gestures: "Clicks & Gestures"
+        case .smart: "Smart Controls"
         case .shortcuts: "Shortcuts & General"
         }
     }
@@ -22,6 +23,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .devices: "headphones"
         case .pointer: "cursorarrow.motionlines"
         case .gestures: "hand.tap"
+        case .smart: "slider.horizontal.3"
         case .shortcuts: "keyboard"
         }
     }
@@ -48,6 +50,7 @@ struct MainWindowView: View {
                 case .devices: DevicesView()
                 case .pointer: PointerSettingsView()
                 case .gestures: GestureSettingsView()
+                case .smart: SmartControlsView()
                 case .shortcuts: GeneralView()
                 }
             }
@@ -325,6 +328,14 @@ struct PointerSettingsView: View {
                 }
             }
 
+            Section("Fine aiming") {
+                Toggle("Adapt smoothing to speed", isOn: $controller.settings.smartAssist.adaptiveSmoothing)
+                Toggle("Learn resting tremor and drift", isOn: $controller.settings.smartAssist.tremorCompensation)
+                Toggle("Magnetic targets", isOn: $controller.settings.smartAssist.magneticTargets)
+                Text("Small buttons and links gently guide the pointer toward their center while you move over them. Move away to release.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section("Movement") {
                 LabeledSlider(title: "Speed", value: $controller.settings.pointer.sensitivity, range: 0.2...4,
                               format: { String(format: "%.1f×", $0) })
@@ -388,11 +399,16 @@ struct GestureSettingsView: View {
                 LabeledSlider(title: "Tilt hold", value: $controller.settings.gestures.tiltHold, range: 0.1...1.0,
                               format: { String(format: "%.1fs", $0) })
                 Toggle("Swap tilt left / right", isOn: $controller.settings.gestures.swapTiltDirection)
+                Text("A sustained chin dip blocks clicks through the return to neutral. Use ⌃⌥D to start and drop a drag.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Text("Nod and shake clicks land where the pointer was right before the movement began, so the gesture never shifts your target.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Hover click") {
+                if controller.settings.interaction.restMenu || controller.settings.interaction.readingMode {
+                    Text("Hover and hold-to-double-click are paused by Smart Controls.").foregroundStyle(.secondary)
+                }
                 Toggle("Click when the pointer rests", isOn: $controller.settings.dwell.enabled)
                 Toggle("Only on buttons, links and clickable controls", isOn: $controller.settings.dwell.smart)
                     .disabled(!controller.settings.dwell.enabled)
@@ -411,18 +427,28 @@ struct GestureSettingsView: View {
             Section {
                 Toggle("Nod negation (stabilize cursor)", isOn: $controller.settings.smartAssist.nodNegation)
                 Toggle("Nod up to right-click", isOn: $controller.settings.smartAssist.nodUpToRightClick)
+                    .disabled(controller.settings.actions[.nod] != .leftClick)
                 Toggle("Hold steady to arm 2× double-click", isOn: $controller.settings.smartAssist.holdStillDoubleClick)
-                if controller.settings.smartAssist.holdStillDoubleClick {
-                    LabeledSlider(title: "Steady hold time", value: $controller.settings.smartAssist.doubleClickHoldDuration, range: 1.0...3.5, step: 0.5,
-                                  format: { String(format: "%.1fs", $0) })
+                    .disabled(controller.settings.actions[.nod] != .leftClick)
+                if controller.settings.interaction.doubleNod {
+                    Text("Double nod replaces the 2× badge. Change it in Smart Controls.").font(.caption)
+                }
+                if controller.effective.nodDoubleClickEnabled {
+                    LabeledSlider(title: "Minimum hold time", value: $controller.settings.smartAssist.doubleClickHoldDuration, range: 1.0...3.5, step: 0.5,
+                                  format: { String(format: "%.1fs", $0) },
+                                  help: holdHint)
                 }
                 Toggle("Precision aim on small targets", isOn: $controller.settings.smartAssist.precisionAim)
                 Toggle("Pause cursor while typing", isOn: $controller.settings.smartAssist.pauseWhileTyping)
             } header: {
                 Text("Smart Assist")
             } footer: {
-                Text("Rest ~0.8s to single-click (when Hover Click is on). Keep holding steady past 2s over interactive items or files until the 2× badge appears so your next downward nod double-clicks; flick chin up (≥ 7°) to right-click.")
-                    .font(.caption).foregroundStyle(.secondary)
+                if controller.settings.actions[.nod] != .leftClick {
+                    Text("Set Nod to Left click to use chin-up right-click and hold-to-double-click.")
+                } else if controller.settings.nodRightClickEnabled {
+                    let lift = controller.settings.gestures.upwardNodAmplitude
+                    Text("Lift your chin at least \(lift.formatted(.number.precision(.fractionLength(0...2))))° and come straight back to right-click.")
+                }
             }
 
             Section {
@@ -440,6 +466,15 @@ struct GestureSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var holdHint: String {
+        let settings = controller.settings
+        let time = String(format: "%.1fs", settings.effectiveDoubleClickHoldDuration)
+        let hint = "Hold over a file or row for \(time) total. Nod down when 2× appears."
+        return settings.effectiveDoubleClickHoldDuration > settings.smartAssist.doubleClickHoldDuration
+            ? hint + " This includes a 0.9s pause after the hover action."
+            : hint
     }
 
     private func binding(_ trigger: Trigger) -> Binding<PointerAction> {

@@ -6,7 +6,13 @@ import CoreGraphics
 @MainActor
 final class EventSynthesizer {
     private let source = CGEventSource(stateID: .hidSystemState)
+    private let deliverClick: (CGEvent) -> Void
     private var nextEventNumber: Int64 = 1
+
+    init(deliverClick: @escaping (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }) {
+        self.deliverClick = deliverClick
+    }
+
     private(set) var isLeftButtonDown = false
 
     nonisolated static var isTrusted: Bool { AXIsProcessTrusted() }
@@ -59,7 +65,7 @@ final class EventSynthesizer {
         guard let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: button) else { return }
         e.setIntegerValueField(.mouseEventClickState, value: Int64(clickState))
         e.setIntegerValueField(.mouseEventNumber, value: eventNumber)
-        e.post(tap: .cghidEventTap)
+        deliverClick(e)
     }
 
     func leftDown(at point: CGPoint) {

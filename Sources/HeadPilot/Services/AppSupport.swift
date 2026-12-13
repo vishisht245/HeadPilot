@@ -62,6 +62,7 @@ extension PointerAction {
         case .volumeUp: "speaker.wave.3.fill"
         case .volumeDown: "speaker.wave.1.fill"
         case .mute: "speaker.slash.fill"
+        case .runShortcut: "command.square"
         case .zoomIn: "plus.magnifyingglass"
         case .zoomOut: "minus.magnifyingglass"
         }
